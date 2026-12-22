@@ -26,9 +26,9 @@ function addDedicatedGardens(out, heads, density, random) {
     const endMargin = 1.55
     // Scale field detail with device quality: preserve many individual blossoms,
     // but avoid forcing the mobile/low preset to draw desktop-density rows.
-    const rowCount = Math.max(18, Math.round(district.rows * Math.sqrt(density)))
+    const rowCount = district.rows
     const rowPitch = (district.depth - endMargin * 2) / rowCount
-    const alongSpacing = district.plantSpacing / Math.sqrt(Math.max(0.4, density * 1.15))
+    const alongSpacing = district.plantSpacing / Math.sqrt(0.8 + density * 0.2)
     const xStart = district.x - district.width * 0.5 + 1.55
     const xEnd = district.x + district.width * 0.5 - 1.55
     const xLength = xEnd - xStart
