@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useValley } from '../store'
 import { setAmbience } from '../audio/ambience'
+import { GARDEN_DISTRICTS } from '../garden/districts'
 
 const Icon = {
   soundOn: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" /></svg>,
@@ -82,7 +83,7 @@ function MapControls() {
 }
 
 export default function Overlay() {
-  const { started, focus, sound, set, viewMode, selectedRabbit } = useValley()
+  const { started, focus, sound, set, viewMode, selectedRabbit, selectedGarden } = useValley()
 
   const toggleSound = () => {
     setAmbience(!sound)
@@ -99,6 +100,13 @@ export default function Overlay() {
     selectedRabbit: null,
     rabbitAction: null,
     movement: { x: 0, y: 0 },
+  })
+  const activeGarden = GARDEN_DISTRICTS.find((garden) => garden.key === selectedGarden)
+  const returnToSignpost = () => set({
+    teleportTarget: { x: 0, z: 20, yaw: 0, zoom: 9, pitch: 0.18, gardenKey: null },
+    selectedGarden: null,
+    viewMode: 'walk',
+    focus: null,
   })
   const rabbitAction = (action) => {
     const current = useValley.getState()
@@ -127,11 +135,18 @@ export default function Overlay() {
         </nav>
       </header>
 
-      {started && !focus && selectedRabbit === null && (
+      {started && !focus && selectedRabbit === null && !selectedGarden && (
         <div className="scroll-hint">
           {viewMode === 'top'
             ? 'Drag to pan · Shift + drag to rotate · scroll to zoom'
             : 'WASD / arrows to move · drag to look · scroll to zoom · tap flowers'}
+        </div>
+      )}
+
+      {activeGarden && (
+        <div className="garden-arrival" role="status" aria-live="polite">
+          <span>Now exploring · {activeGarden.title}</span>
+          <button className="pill" onClick={returnToSignpost}>Back to signpost</button>
         </div>
       )}
 
