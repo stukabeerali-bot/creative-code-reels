@@ -79,7 +79,7 @@ export default function World({ quality = 'high' }) {
       <Clouds />
       <Terrain quality={quality} />
       {!REEL && <DutchBackdrop />}
-      {!REEL && <GardenDistricts />}
+      {!REEL && <GardenDistricts density={q.flowers} />}
       <Grass count={REEL ? Math.round(q.grass * 0.5) : q.grass} />
       {REEL && !location.search.includes('nog') && <RealGrass />}
       <LeafSprites count={q.leaves} />
