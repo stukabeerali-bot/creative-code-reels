@@ -1,6 +1,6 @@
 // Procedural planting for the wildflower valley and five Dutch-style flower fields.
 import { SPECIES, SPECIES_KEYS } from './geometry.js'
-import { GARDEN_DISTRICTS, isInsideFlowerDistrict, curvedRowOffset } from '../garden/districts.js'
+import { GARDEN_DISTRICTS, isInsideFlowerDistrict, curvedRowOffset, fieldRowCount } from '../garden/districts.js'
 import { rng, fbm, noise2, heightAt, distToPath, PATH, DETAIL_BAND, NEAR } from '../world/terrain.js'
 import * as THREE from 'three'
 
@@ -26,8 +26,7 @@ function addDedicatedGardens(out, heads, density, random) {
     const endMargin = 1.55
     // Scale field detail with device quality: preserve many individual blossoms,
     // but avoid forcing the mobile/low preset to draw desktop-density rows.
-    const detailFactor = 0.65 + density * 0.35
-    const rowCount = Math.max(24, Math.round(district.rows * detailFactor))
+    const rowCount = fieldRowCount(district, density)
     const rowPitch = (district.depth - endMargin * 2) / rowCount
     const alongSpacing = district.plantSpacing / Math.sqrt(0.65 + density * 0.35)
     const xStart = district.x - district.width * 0.5 + 1.55
