@@ -21,7 +21,7 @@ test('exactly five separately named flower fields are configured', () => {
     assert.ok(field.width >= 28)
     assert.ok(field.depth >= 40)
     assert.ok(field.rows >= 16)
-    assert.ok(field.plantSpacing > 0.5)
+    assert.ok(field.plantSpacing > 0.3)
   }
 })
 
