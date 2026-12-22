@@ -11,7 +11,7 @@ const damp = THREE.MathUtils.damp
 const clamp = THREE.MathUtils.clamp
 
 const CAPTURE_MODE = new URLSearchParams(window.location.search).get('capture') === '1'
-const START_AT_SIGNPOST = new URLSearchParams(window.location.search).get('spawn') === 'signpost'
+const START_AT_SIGNPOST = new URLSearchParams(window.location.search).get('spawn') !== 'red-rose'
 const START_POSE = START_AT_SIGNPOST
   ? { x: 0, z: 20, yaw: 0, pitch: 0.18, zoom: 9, gardenKey: null }
   : districtCameraTarget(GARDEN_DISTRICTS.find((garden) => garden.key === 'redRose') || GARDEN_DISTRICTS[0])
