@@ -64,7 +64,13 @@ export default function Flowers({ density = 1 }) {
       })
       geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(tint, 3))
       mesh.count = list.length
-      mesh.frustumCulled = false
+      // Each named flower variety has its own instance mesh and field. Compute
+      // its world-space bounds and allow Three.js to skip fields outside the view.
+      // Add room for wind bending and mouse interaction so moving flowers never pop.
+      mesh.computeBoundingBox()
+      mesh.computeBoundingSphere()
+      if (mesh.boundingSphere) mesh.boundingSphere.radius += 2.5
+      mesh.frustumCulled = list.length > 0
       mesh.receiveShadow = true
       return mesh
     })
