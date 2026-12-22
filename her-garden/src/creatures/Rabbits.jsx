@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { heightAt, rng, PATH, distToPath } from '../world/terrain'
-import { live } from '../store'
+import { live, useValley } from '../store'
 
 const FURS = [
   { fur: '#f4f1ea', belly: '#ffffff', ear: '#f2b8c0' }, // white
@@ -28,7 +28,7 @@ function Rabbit({ seed, t0 }) {
       x, z, yaw: R() * Math.PI * 2, state: 'sit', timer: 1 + R() * 3, hops: 0, hopT: 0,
       from: new THREE.Vector2(x, z), to: new THREE.Vector2(x, z), goal: new THREE.Vector2(x, z),
       headYaw: 0, headYawT: 0, headPitch: 0, headPitchT: 0, earL: 0, earR: 0, earT: 0, sniff: 0, home: new THREE.Vector2(x, z),
-      hopLen: 0.55 + R() * 0.3, pace: 0.42 + R() * 0.12, scale: 1.15 + R() * 0.3, t0,
+      hopLen: 0.55 + R() * 0.3, pace: 0.42 + R() * 0.12, scale: 1.15 + R() * 0.3, t0, lastActionId: 0,
     }
   }, [seed, t0, R])
 
@@ -166,7 +166,7 @@ function Rabbit({ seed, t0 }) {
   const S = (props) => <mesh castShadow {...props}><sphereGeometry args={[1, 16, 12]} /></mesh>
 
   return (
-    <group ref={ref('root')} scale={st.scale}>
+    <group ref={ref('root')} scale={st.scale} onClick={(e) => { e.stopPropagation(); useValley.getState().set({ selectedRabbit: seed, rabbitAction: null }) }}>
       <group ref={ref('body')} position={[0, 0.02, 0]}>
         <S material={M.fur} position={[0, 0.17, -0.04]} scale={[0.16, 0.15, 0.21]} />
         <S material={M.belly} position={[0, 0.14, 0.04]} scale={[0.12, 0.11, 0.14]} />
