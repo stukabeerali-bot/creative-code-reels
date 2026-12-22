@@ -180,6 +180,7 @@ export default function CameraDirector() {
         const species = SPECIES[flower.type]
         if (species) useValley.getState().set({
           focus: { name: species.name, latin: species.latin, position: { x: flower.x, y: flower.y, z: flower.z } },
+          selectedRabbit: null,
         })
       } else if (useValley.getState().focus) {
         useValley.getState().set({ focus: null })
