@@ -1,7 +1,7 @@
 // Procedural planting for the wildflower valley and five Dutch-style flower fields.
-import { SPECIES, SPECIES_KEYS } from './geometry'
-import { GARDEN_DISTRICTS, isInsideFlowerDistrict } from '../garden/districts'
-import { rng, fbm, noise2, heightAt, distToPath, PATH, DETAIL_BAND, NEAR } from '../world/terrain'
+import { SPECIES, SPECIES_KEYS } from './geometry.js'
+import { GARDEN_DISTRICTS, isInsideFlowerDistrict } from '../garden/districts.js'
+import { rng, fbm, noise2, heightAt, distToPath, PATH, DETAIL_BAND, NEAR } from '../world/terrain.js'
 import * as THREE from 'three'
 
 const PHOTO_SPECIES = new Set(['poppy', 'cosmos'])
