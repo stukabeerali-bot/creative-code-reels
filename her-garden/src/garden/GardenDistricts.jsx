@@ -301,78 +301,10 @@ function makeFurrowGeometry(district, ground, rowCount) {
   return geometry
 }
 
-function GardenBed({ district, density }) {
-  const ground = heightAt(district.x, district.z)
-  const innerSide = district.entrySide === 'east' ? 1 : -1
-  const entrance = districtEntrance(district)
-  const trail = findTrailPoint(entrance.x + innerSide * 2, entrance.z)
-  const dx = entrance.x - trail.x
-  const dz = entrance.z - trail.z
-  const pathLength = Math.hypot(dx, dz)
-  const pathRotation = Math.atan2(-dz, dx)
-
-  const rowCount = fieldRowCount(district, density)
-  const soilGeometry = useMemo(() => makeFieldSoilGeometry(district, ground), [district, ground])
-  const furrowGeometry = useMemo(() => makeFurrowGeometry(district, ground, rowCount), [district, ground, rowCount])
-  const soil = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#70523b', roughness: 1,
-  }), [])
-  const furrow = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#3b2a21', roughness: 1,
-  }), [])
-
-
-  const bankY = ground + 0.015
-
-  return (
-    <group>
-      {/* Dark cultivated soil parcel. The individual flowers are planted as rows above it. */}
-      <mesh
-        position={[district.x, ground, district.z]}
-        geometry={soilGeometry}
-        material={soil}
-        receiveShadow
-      />
-
-      {/* One conforming mesh of parallel furrows follows the natural field surface. */}
-      <mesh
-        position={[district.x, ground, district.z]}
-        geometry={furrowGeometry}
-        material={furrow}
-      />
-
-      {/* The cultivated soil ends in soft rounded shoulders that blend into the meadow. */}
-
-      {/* The farm access path branches from the main lane and enters through a gate in the plot. */}
-      {pathLength > 1.5 && (
-        <group
-          position={[(entrance.x + trail.x) * 0.5, ground + 0.025, (entrance.z + trail.z) * 0.5]}
-          rotation={[0, pathRotation, 0]}
-        >
-          <mesh receiveShadow>
-            <boxGeometry args={[Math.max(1, pathLength + 1.8), 0.075, 3.2]} />
-            <meshStandardMaterial color="#b8a88e" roughness={1} />
-          </mesh>
-          <mesh position={[0, 0.041, 0]}>
-            <boxGeometry args={[Math.max(1, pathLength + 1.8), 0.014, 0.12]} />
-            <meshStandardMaterial color="#e6d8c3" roughness={1} />
-          </mesh>
-        </group>
-      )}
-
-      {/* A low crop marker at the entrance identifies the field without boxing it in. */}
-      <group position={[entrance.x - innerSide * 0.85, ground + 0.5, entrance.z]}>
-        <mesh>
-          <cylinderGeometry args={[0.045, 0.055, 1, 8]} />
-          <meshStandardMaterial color="#73533b" roughness={0.9} />
-        </mesh>
-        <mesh position={[0, 0.36, 0.045]}>
-          <boxGeometry args={[0.58, 0.2, 0.045]} />
-          <meshStandardMaterial color={district.color} roughness={0.8} />
-        </mesh>
-      </group>
-    </group>
-  )
+function GardenBed() {
+  // No raised parcel, hard soil slab, border, trench or gate:
+  // the flowers grow directly from the continuous meadow.
+  return null
 }
 
 export default function GardenDistricts({ density = 1 }) {
