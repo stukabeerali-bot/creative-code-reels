@@ -101,7 +101,7 @@ try {
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   debugPage = desktop
   await collectErrors(desktop, 'desktop')
-  const response = await desktop.goto('http://127.0.0.1:4173/?q=low&capture=1', { waitUntil: 'domcontentloaded', timeout: 60000 })
+  const response = await desktop.goto('http://127.0.0.1:4173/?q=low&capture=1&spawn=signpost', { waitUntil: 'domcontentloaded', timeout: 60000 })
   assert.ok(response?.ok(), `Desktop page did not load: ${response?.status()}`)
   await desktop.waitForSelector('canvas', { timeout: 30000 })
   // Capture the actual first render and React/WebGL diagnostics before asserting UI readiness.
@@ -164,7 +164,7 @@ try {
   assert.equal(signCursor, 'pointer', `The signboard is not receiving pointer hover at its projected position (cursor: ${signCursor || 'default'})`)
   await desktop.mouse.click(signPoint.x, signPoint.y)
   await desktop.waitForFunction(() => window.__GARDEN_SIGN_CLICK__ === 'pinkRose', { timeout: 5000 })
-  await desktop.waitForSelector('.garden-arrival', { timeout: 10000 })
+  await desktop.waitForSelector('.garden-arrival', { timeout: 8000 })
   const arrival = await desktop.locator('.garden-arrival').innerText()
   assert.match(arrival, /Now exploring/)
   await desktop.waitForTimeout(350)
