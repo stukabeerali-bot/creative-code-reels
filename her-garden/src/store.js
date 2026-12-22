@@ -11,6 +11,8 @@ export const useValley = create((set) => ({
   mapZ: -24,
   mapHeight: 225,
   mapRotation: 0,
+  teleportTarget: null,
+  selectedGarden: null,
   selectedRabbit: null,
   rabbitAction: null,
   rabbitActionId: 0,
