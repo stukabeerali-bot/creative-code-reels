@@ -175,12 +175,52 @@ try {
   const teleportChange = changedFrameRatio(desktopWalkFrame, desktopTeleportFrame)
   assert.ok(teleportChange > 0.2, `Signboard did not visibly change the camera view enough: ${Math.round(teleportChange * 100)}% changed pixels`)
 
-  // Check the aerial map toggle and its controls on desktop.
+  // Verify the keyboard really moves the player in world coordinates.
+  const beforeKeyboardMove = await desktop.evaluate(() => window.__GARDEN_CAMERA_DEBUG__?.actor)
+  await desktop.keyboard.down('w')
+  await desktop.waitForTimeout(450)
+  await desktop.keyboard.up('w')
+  const afterForwardMove = await desktop.evaluate(() => window.__GARDEN_CAMERA_DEBUG__?.actor)
+  assert.ok(beforeKeyboardMove && afterForwardMove, 'Camera debug state missing during keyboard movement')
+  assert.ok(afterForwardMove.z < beforeKeyboardMove.z - 0.2, `W did not move forward: before=${JSON.stringify(beforeKeyboardMove)} after=${JSON.stringify(afterForwardMove)}`)
+  await desktop.keyboard.down('a')
+  await desktop.waitForTimeout(450)
+  await desktop.keyboard.up('a')
+  const afterLeftMove = await desktop.evaluate(() => window.__GARDEN_CAMERA_DEBUG__?.actor)
+  assert.ok(afterLeftMove.x < afterForwardMove.x - 0.2, `A did not move left: before=${JSON.stringify(afterForwardMove)} after=${JSON.stringify(afterLeftMove)}`)
+
+  // Check the aerial map toggle AND wait for the renderer's camera state to change.
   await desktop.getByRole('button', { name: 'Open aerial map' }).click()
   await desktop.waitForSelector('.map-controls', { state: 'visible', timeout: 5000 })
+  await desktop.waitForFunction(() => window.__GARDEN_CAMERA_DEBUG__?.actor?.viewMode === 'top', { timeout: 6000 })
+  await desktop.waitForTimeout(300)
   await assertNoOverlap(desktop, '.move-pad', '.map-controls', 'desktop aerial controls')
   const desktopAerialFrame = await saveCanvasFrame(desktop, `${resultDir}/desktop-aerial.png`)
   assert.ok(desktopAerialFrame.visibleSamples > 30, 'Desktop aerial mode produced a blank canvas')
+  const aerialChange = changedFrameRatio(desktopTeleportFrame, desktopAerialFrame)
+  assert.ok(aerialChange > 0.2, `Desktop aerial view did not visibly change from walking view: ${Math.round(aerialChange * 100)}% changed pixels`)
+
+  // Exercise zoom, rotation and pan and verify the live map camera state changes.
+  const mapBeforeZoom = await desktop.evaluate(() => window.__GARDEN_CAMERA_DEBUG__?.map)
+  await desktop.getByRole('button', { name: 'Zoom in' }).click()
+  await desktop.waitForFunction((height) => window.__GARDEN_CAMERA_DEBUG__?.map?.height < height,
+    mapBeforeZoom.height, { timeout: 3000 })
+  const mapBeforeRotate = await desktop.evaluate(() => window.__GARDEN_CAMERA_DEBUG__?.map)
+  await desktop.getByRole('button', { name: 'Rotate map right' }).click()
+  await desktop.waitForFunction((rotation) => window.__GARDEN_CAMERA_DEBUG__?.map?.rotation > rotation,
+    mapBeforeRotate.rotation, { timeout: 3000 })
+  const mapBeforePan = await desktop.evaluate(() => window.__GARDEN_CAMERA_DEBUG__?.map)
+  const canvasBox = await desktop.locator('canvas').boundingBox()
+  const panX = canvasBox.x + canvasBox.width * 0.52
+  const panY = canvasBox.y + canvasBox.height * 0.52
+  await desktop.mouse.move(panX, panY)
+  await desktop.mouse.down()
+  await desktop.mouse.move(panX + 48, panY + 24, { steps: 8 })
+  await desktop.mouse.up()
+  await desktop.waitForFunction((before) => {
+    const after = window.__GARDEN_CAMERA_DEBUG__?.map
+    return after && (Math.abs(after.x - before.x) > 0.2 || Math.abs(after.z - before.z) > 0.2)
+  }, mapBeforePan, { timeout: 4000 })
   await desktop.close()
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
@@ -223,14 +263,34 @@ try {
   assert.ok(mobileStartup.canvas?.webgl, `Mobile WebGL did not initialise. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(mobileStartup.hintText.length > 0, `Mobile garden start controls never appeared. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
   await mobile.waitForTimeout(1200)
+  const mobileWalkFrame = await saveCanvasFrame(mobile, `${resultDir}/mobile-walk.png`)
   await assertNoOverlap(mobile, '.bar .brand', '.bar nav', 'mobile header')
+
+  // Move with the real on-screen joystick and verify the actor position updates.
+  const mobileActorBefore = await mobile.evaluate(() => window.__GARDEN_CAMERA_DEBUG__?.actor)
+  const joystickBox = await mobile.locator('.move-pad').boundingBox()
+  assert.ok(joystickBox, 'Mobile joystick is missing')
+  const stickX = joystickBox.x + joystickBox.width / 2
+  const stickY = joystickBox.y + joystickBox.height / 2
+  await mobile.mouse.move(stickX, stickY)
+  await mobile.mouse.down()
+  await mobile.mouse.move(stickX + 30, stickY, { steps: 5 })
+  await mobile.waitForTimeout(450)
+  await mobile.mouse.up()
+  const mobileActorAfter = await mobile.evaluate(() => window.__GARDEN_CAMERA_DEBUG__?.actor)
+  assert.ok(mobileActorBefore && mobileActorAfter, 'Mobile camera debug state missing')
+  assert.ok(mobileActorAfter.x > mobileActorBefore.x + 0.15, `Mobile joystick did not move the player right: before=${JSON.stringify(mobileActorBefore)} after=${JSON.stringify(mobileActorAfter)}`)
 
   await mobile.getByRole('button', { name: 'Open aerial map' }).click()
   await mobile.waitForSelector('.map-controls', { state: 'visible', timeout: 5000 })
+  await mobile.waitForFunction(() => window.__GARDEN_CAMERA_DEBUG__?.actor?.viewMode === 'top', { timeout: 6000 })
+  await mobile.waitForTimeout(300)
   await assertNoOverlap(mobile, '.move-pad', '.map-controls', 'mobile aerial controls')
   await assertNoOverlap(mobile, '.scroll-hint', '.move-pad', 'mobile instruction hint')
   const mobileAerialFrame = await saveCanvasFrame(mobile, `${resultDir}/mobile-aerial.png`)
   assert.ok(mobileAerialFrame.visibleSamples > 30, 'Mobile aerial mode produced a blank canvas')
+  const mobileAerialChange = changedFrameRatio(mobileWalkFrame, mobileAerialFrame)
+  assert.ok(mobileAerialChange > 0.2, `Mobile aerial view did not visibly change from walking view: ${Math.round(mobileAerialChange * 100)}% changed pixels`)
   await mobile.close()
 
   assert.deepEqual(failures, [], `Browser logged rendering or network errors:\n${failures.join('\n')}`)
@@ -239,7 +299,7 @@ try {
     canvas,
     desktop: { visibleStartupSamples: desktopStartupFrame.visibleSamples, sampleCount: desktopStartupFrame.sampleCount, teleportChangedRatio: teleportChange, aerialVisibleSamples: desktopAerialFrame.visibleSamples },
     mobile: { visibleStartupSamples: mobileStartupFrame.visibleSamples, sampleCount: mobileStartupFrame.sampleCount, aerialVisibleSamples: mobileAerialFrame.visibleSamples },
-    checks: ['WebGL context and visible desktop pixels', 'desktop header spacing', 'signboard camera teleport visibly changes the scene', 'desktop aerial controls and visible map', 'WebGL context and visible mobile pixels', 'mobile header spacing', 'mobile aerial controls and visible map', 'mobile hint spacing', 'browser console and network'],
+    checks: ['WebGL context and visible desktop pixels', 'desktop header spacing', 'signboard camera teleport visibly changes the scene', 'desktop aerial controls, camera framing, pan, zoom and rotation', 'WebGL context and visible mobile pixels', 'mobile header spacing', 'mobile joystick movement and visible aerial camera framing', 'mobile hint spacing', 'browser console and network'],
   }, null, 2))
   console.log('Browser audit passed.')
 } catch (error) {
