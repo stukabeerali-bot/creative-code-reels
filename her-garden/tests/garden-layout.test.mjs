@@ -1,0 +1,92 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { SPECIES } from '../src/flowers/geometry.js'
+import { layoutFlowers } from '../src/flowers/layout.js'
+import {
+  GARDEN_DISTRICTS,
+  districtCameraTarget,
+  districtDistance,
+  isInsideFlowerDistrict,
+} from '../src/garden/districts.js'
+
+test('exactly five separately named flower fields are configured', () => {
+  assert.equal(GARDEN_DISTRICTS.length, 5)
+  assert.deepEqual(
+    GARDEN_DISTRICTS.map((field) => field.key).sort(),
+    ['blackRose', 'pinkRose', 'pinkTulip', 'redRose', 'whiteTulip'].sort(),
+  )
+  for (const field of GARDEN_DISTRICTS) {
+    assert.ok(SPECIES[field.key], `Missing flower species for ${field.key}`)
+    assert.ok(field.width >= 28)
+    assert.ok(field.depth >= 40)
+    assert.ok(field.rows >= 16)
+    assert.ok(field.plantSpacing > 0.5)
+  }
+})
+
+test('flower parcels do not overlap and are kept out of the central lane', () => {
+  for (let i = 0; i < GARDEN_DISTRICTS.length; i++) {
+    const a = GARDEN_DISTRICTS[i]
+    assert.ok(isInsideFlowerDistrict(a.x, a.z))
+    for (let j = i + 1; j < GARDEN_DISTRICTS.length; j++) {
+      const b = GARDEN_DISTRICTS[j]
+      const separated =
+        Math.abs(a.x - b.x) >= (a.width + b.width) * 0.5 ||
+        Math.abs(a.z - b.z) >= (a.depth + b.depth) * 0.5
+      assert.ok(separated, `${a.key} overlaps ${b.key}`)
+    }
+  }
+  assert.equal(isInsideFlowerDistrict(0, 14), false)
+})
+
+test('each field contains hundreds of its own individual plants and no mixed 3D species', () => {
+  const { bySpecies, heads } = layoutFlowers(0.85)
+  for (const field of GARDEN_DISTRICTS) {
+    const plants = bySpecies[field.key]
+    assert.ok(plants.length > 500, `${field.key} contains only ${plants.length} plants`)
+    const inParcel = heads.filter((head) =>
+      Math.abs(head.x - field.x) < field.width * 0.5 - 0.5 &&
+      Math.abs(head.z - field.z) < field.depth * 0.5 - 0.5
+    )
+    assert.ok(inParcel.length > 500, `${field.key} has too few visible flower heads`)
+    assert.ok(
+      inParcel.every((head) => head.type === field.key),
+      `${field.key} contains a different 3D flower species`,
+    )
+  }
+})
+
+test('all signpost destinations have a positive walking distance and a camera position inside their field', () => {
+  for (const field of GARDEN_DISTRICTS) {
+    assert.ok(districtDistance(field) > 0)
+    const target = districtCameraTarget(field)
+    assert.ok(Math.abs(target.x - field.x) < field.width * 0.5)
+    assert.ok(Math.abs(target.z - field.z) < field.depth * 0.5)
+    assert.ok(Number.isFinite(target.yaw))
+    assert.equal(target.gardenKey, field.key)
+  }
+})
+
+test('the signboards are clickable and trigger a camera teleport', async () => {
+  const [signs, camera, store] = await Promise.all([
+    readFile(new URL('../src/garden/GardenDistricts.jsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/camera/CameraDirector.jsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/store.js', import.meta.url), 'utf8'),
+  ])
+  assert.match(signs, /onClick=\{visitGarden\}/)
+  assert.match(signs, /CLICK TO VISIT/)
+  assert.match(signs, /districtCameraTarget\(district\)/)
+  assert.match(camera, /teleportTarget/)
+  assert.match(camera, /duration: 2\.1/)
+  assert.match(store, /teleportTarget: null/)
+})
+
+test('background flower systems explicitly exclude the five dedicated parcels', async () => {
+  const [landscape, photos] = await Promise.all([
+    readFile(new URL('../src/world/Landscape.jsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/garden/PhotoFlowers.jsx', import.meta.url), 'utf8'),
+  ])
+  assert.ok((landscape.match(/isInsideFlowerDistrict\(/g) || []).length >= 3)
+  assert.ok((photos.match(/isInsideFlowerDistrict\(/g) || []).length >= 2)
+})
