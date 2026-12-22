@@ -316,7 +316,7 @@ export const SPECIES = {
 // Colour variants reuse the same carefully-built geometry while getting their own
 // instance tint and species identity in the flower discovery system.
 SPECIES.redRose = { ...SPECIES.rose, name: 'Red rose', latin: 'Rosa', weight: 0.48, tints: ['#d51f32', '#a90f28', '#ef4050'] }
-SPECIES.blackRose = { ...SPECIES.rose, name: 'Black rose', latin: 'Rosa (dark cultivar)', weight: 0.22, tints: ['#32101f', '#491326', '#5a1b2b'] }
+SPECIES.blackRose = { ...SPECIES.rose, name: 'Black rose', latin: 'Rosa (dark cultivar)', weight: 0.22, tints: ['#63243a', '#7b3048', '#542034'] }
 SPECIES.pinkRose = { ...SPECIES.rose, name: 'Pink rose', latin: 'Rosa', weight: 0.5, tints: ['#ff9fc4', '#f47da9', '#ffd0df'] }
 SPECIES.whiteTulip = { ...SPECIES.tulip, name: 'White tulip', latin: 'Tulipa', weight: 0.42, tints: ['#fffdf2', '#f8f4e8', '#ffffff'] }
 SPECIES.pinkTulip = { ...SPECIES.tulip, name: 'Pink tulip', latin: 'Tulipa', weight: 0.46, tints: ['#f58caf', '#ffb2ca', '#df6c9b'] }
