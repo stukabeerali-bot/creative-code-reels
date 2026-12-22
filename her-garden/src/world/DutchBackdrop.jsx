@@ -114,7 +114,7 @@ function DistantTreeLine() {
     const random = rng(402)
     return Array.from({ length: 42 }, (_, index) => ({
       x: -128 + index * 6.25 + (random() - 0.5) * 3,
-      z: -172 + (random() - 0.5) * 11,
+      z: -210 + (random() - 0.5) * 11,
       height: 3.6 + random() * 3.8,
       width: 1.25 + random() * 1.25,
     }))
@@ -149,11 +149,11 @@ function DistantTreeLine() {
 
 function BackgroundCropFields() {
   const strips = [
-    { x: -112, z: -142, w: 18, d: 48, color: '#6c8d51' },
-    { x: -92, z: -147, w: 18, d: 55, color: '#a84152' },
-    { x: -70, z: -145, w: 18, d: 50, color: '#d5a0b2' },
-    { x: 94, z: -145, w: 20, d: 55, color: '#66834a' },
-    { x: 116, z: -143, w: 18, d: 51, color: '#b64b5b' },
+    { x: -112, z: -182, w: 18, d: 48, color: '#6c8d51' },
+    { x: -92, z: -187, w: 18, d: 55, color: '#a84152' },
+    { x: -70, z: -185, w: 18, d: 50, color: '#d5a0b2' },
+    { x: 94, z: -185, w: 20, d: 55, color: '#66834a' },
+    { x: 116, z: -183, w: 18, d: 51, color: '#b64b5b' },
   ]
   return (
     <group>
@@ -180,10 +180,10 @@ export default function DutchBackdrop() {
     <group>
       <BackgroundCropFields />
       <DistantTreeLine />
-      <Windmill x={-79} z={-142} scale={1.05} />
-      <Windmill x={77} z={-154} scale={0.88} />
-      <DutchHouse x={-12} z={-150} scale={0.9} wall="#e7d4b8" roof="#84443b" />
-      <DutchHouse x={30} z={-145} scale={0.72} wall="#d5c5a8" roof="#65433b" />
+      <Windmill x={-79} z={-184} scale={1.05} />
+      <Windmill x={77} z={-198} scale={0.88} />
+      <DutchHouse x={-12} z={-192} scale={0.9} wall="#e7d4b8" roof="#84443b" />
+      <DutchHouse x={30} z={-188} scale={0.72} wall="#d5c5a8" roof="#65433b" />
     </group>
   )
 }
