@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import World from './World'
+import CameraDirector from './camera/CameraDirector'
 import Overlay from './ui/Overlay'
 import { REEL, CODE, SCENE_H } from './night/tod'
 import { CodeEditor } from './night/CodeEditor'
@@ -23,6 +24,7 @@ export default function App() {
         gl={{ preserveDrawingBuffer: REEL || captureMode, antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
         camera={{ fov: CODE ? 48 : 55, near: 0.05, far: 2000, position: [26, 46, 118] }}
       >
+        {!REEL && <CameraDirector />}
         <Suspense fallback={null}>
           <World quality={quality} />
         </Suspense>
