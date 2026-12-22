@@ -10,6 +10,8 @@ import { GARDEN_DISTRICTS, districtCameraTarget } from '../garden/districts'
 const damp = THREE.MathUtils.damp
 const clamp = THREE.MathUtils.clamp
 
+const CAPTURE_MODE = new URLSearchParams(window.location.search).get('capture') === '1'
+
 export default function CameraDirector() {
   const { camera, gl, scene } = useThree()
   const focus = useValley(s => s.focus)
@@ -143,8 +145,9 @@ export default function CameraDirector() {
         const district = GARDEN_DISTRICTS.find((garden) => garden.key === boardHit.object.userData.gardenKey)
         if (district) {
           if (new URLSearchParams(window.location.search).get('capture') === '1') window.__GARDEN_SIGN_CLICK__ = district.key
+          const target = districtCameraTarget(district)
           useValley.getState().set({
-            teleportTarget: districtCameraTarget(district),
+            teleportTarget: target,
             selectedGarden: null,
             viewMode: 'walk',
             focus: null,
@@ -152,6 +155,16 @@ export default function CameraDirector() {
             rabbitAction: null,
             movement: { x: 0, y: 0 },
           })
+          if (CAPTURE_MODE) {
+            window.__GARDEN_CAMERA_DEBUG__ = {
+              ...(window.__GARDEN_CAMERA_DEBUG__ || {}),
+              stage: 'destination-queued',
+              queuedGarden: district.key,
+              queuedTarget: { x: target.x, z: target.z, yaw: target.yaw, zoom: target.zoom },
+              teleportStateAfterSet: useValley.getState().teleportTarget?.gardenKey ?? null,
+              queuedAt: performance.now(),
+            }
+          }
           return
         }
       }
@@ -218,6 +231,21 @@ export default function CameraDirector() {
     const keys = state.keys
     const move = values.movement || { x: 0, y: 0 }
 
+    if (CAPTURE_MODE) {
+      const debug = window.__GARDEN_CAMERA_DEBUG__ || {}
+      window.__GARDEN_CAMERA_DEBUG__ = {
+        ...debug,
+        frameCount: (debug.frameCount || 0) + 1,
+        lastFrameAt: performance.now(),
+        lastDelta: dtRaw,
+        storedTarget: values.teleportTarget?.gardenKey ?? null,
+        selectedGarden: values.selectedGarden,
+        motionGarden: state.teleportMotion?.target?.gardenKey ?? null,
+        motionElapsed: state.teleportMotion?.elapsed ?? null,
+        camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+      }
+    }
+
     // Drive destination travel in the same frame loop as the camera itself.
     // This guarantees the arrival state completes even when GSAP's ticker is throttled.
     if (values.teleportTarget && state.teleportMotion?.target !== values.teleportTarget) {
@@ -243,6 +271,16 @@ export default function CameraDirector() {
       }
       state.drag = null
       state.keys = {}
+      if (CAPTURE_MODE) {
+        window.__GARDEN_CAMERA_DEBUG__ = {
+          ...(window.__GARDEN_CAMERA_DEBUG__ || {}),
+          stage: 'motion-started',
+          motionGarden: target.gardenKey ?? null,
+          motionStartedAt: performance.now(),
+          from: { ...state.teleportMotion.from },
+          to: { ...state.teleportMotion.to },
+        }
+      }
     }
 
     if (state.teleportMotion) {
@@ -275,12 +313,31 @@ export default function CameraDirector() {
       camera.position.copy(state.position)
       camera.lookAt(state.look)
 
+      if (CAPTURE_MODE) {
+        window.__GARDEN_CAMERA_DEBUG__ = {
+          ...(window.__GARDEN_CAMERA_DEBUG__ || {}),
+          stage: progress >= 1 ? 'motion-complete' : 'motion-running',
+          motionProgress: progress,
+          motionElapsed: motion.elapsed,
+          selectedGardenBeforeSet: useValley.getState().selectedGarden,
+          camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+        }
+      }
       if (progress >= 1) {
         state.teleportMotion = null
         useValley.getState().set({
           teleportTarget: null,
           selectedGarden: motion.target.gardenKey ?? null,
         })
+        if (CAPTURE_MODE) {
+          window.__GARDEN_CAMERA_DEBUG__ = {
+            ...(window.__GARDEN_CAMERA_DEBUG__ || {}),
+            stage: 'motion-complete',
+            completedGarden: motion.target.gardenKey ?? null,
+            completedAt: performance.now(),
+            selectedGardenAfterSet: useValley.getState().selectedGarden,
+          }
+        }
       }
       return
     }
