@@ -1,6 +1,6 @@
 import { PATH } from '../world/terrain.js'
 
-// Six separate flower parcels arranged around a central Dutch farm lane.
+// Five separate flower parcels arranged around a central Dutch farm lane.
 // Each parcel has its own monoculture, curved crop rows, drainage edge and approach.
 export const SIGNPOST_HUB = { x: 0, z: 14 }
 
@@ -26,12 +26,6 @@ export const GARDEN_DISTRICTS = [
     x: -37, z: -31, width: 32, depth: 44, rows: 48, plantSpacing: 0.52,
     rowAmplitude: 0.82, entrySide: 'east', direction: 'left',
     color: '#b85c7c', text: '#fff8fa',
-  },
-  {
-    key: 'whiteRose', title: 'White Rose Garden', signTitle: 'WHITE ROSE GARDEN',
-    x: 37, z: -31, width: 32, depth: 44, rows: 48, plantSpacing: 0.52,
-    rowAmplitude: 0.82, entrySide: 'west', direction: 'right',
-    color: '#e6d9c6', text: '#493941',
   },
   {
     key: 'whiteTulip', title: 'White Tulip Garden', signTitle: 'WHITE TULIP GARDEN',
