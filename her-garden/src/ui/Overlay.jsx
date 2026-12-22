@@ -7,6 +7,7 @@ const Icon = {
   soundOn: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" /></svg>,
   soundOff: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M17 9.5l5 5M22 9.5l-5 5" fill="none" /></svg>,
   full: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" /></svg>,
+  atmosphere: <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="none"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4" fill="none"/></svg>,
   map: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" fill="none"/><path d="M9 3v15m6-12v15" fill="none"/></svg>,
 }
 
@@ -83,7 +84,7 @@ function MapControls() {
 }
 
 export default function Overlay() {
-  const { started, focus, sound, set, viewMode, selectedRabbit, selectedGarden } = useValley()
+  const { started, focus, sound, set, viewMode, selectedRabbit, selectedGarden, atmosphereMode } = useValley()
 
   const toggleSound = () => {
     setAmbience(!sound)
@@ -94,6 +95,11 @@ export default function Overlay() {
       ? document.exitFullscreen()
       : document.documentElement.requestFullscreen?.()
   )
+  const cycleAtmosphere = () => {
+    const next = atmosphereMode === 'day' ? 'sunset' : atmosphereMode === 'sunset' ? 'night' : 'day'
+    set({ atmosphereMode: next })
+  }
+  const atmosphereLabel = atmosphereMode === 'day' ? 'Daylight' : atmosphereMode === 'sunset' ? 'Sunset' : 'Night'
   const toggleView = () => set({
     viewMode: viewMode === 'top' ? 'walk' : 'top',
     focus: null,
@@ -121,6 +127,10 @@ export default function Overlay() {
           <small>Six flower worlds · one lovely place to wander</small>
         </span>
         <nav>
+          <button className="pill header-button atmosphere-button" onClick={cycleAtmosphere} aria-label={`Change atmosphere · currently ${atmosphereLabel}`} title="Cycle daylight, sunset and night">
+            {Icon.atmosphere}
+            <span className="button-label">{atmosphereLabel}</span>
+          </button>
           <button className="pill header-button" onClick={toggleSound} aria-pressed={sound} title="Nature sounds" aria-label={sound ? 'Turn sound off' : 'Turn sound on'}>
             {sound ? Icon.soundOn : Icon.soundOff}
             <span className="button-label">{sound ? 'Sound on' : 'Sound off'}</span>
