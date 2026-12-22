@@ -8,7 +8,7 @@ import { SUN } from '../world/Landscape'
 
 /** One InstancedMesh per species. Wind and the mouse bend them on the GPU. */
 function flowerMaterial() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62, metalness: 0 })
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.44, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.38, sheen: 0.18, sheenColor: new THREE.Color('#fff0f4') })
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, windUniforms)
     sh.uniforms.uSun = { value: SUN }
