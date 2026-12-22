@@ -31,7 +31,7 @@ function addDedicatedGardens(out, heads, density, random) {
     const alongSpacing = district.plantSpacing / Math.sqrt(0.65 + density * 0.35)
     for (let row = 0; row < rowCount; row++) {
       const rowZ = district.z - district.depth * 0.5 + endMargin + rowPitch * (row + 0.5)
-      const inset = fieldEdgeInset(district, rowZ, -endMargin)
+      const inset = fieldEdgeInset(district, rowZ)
       const xStart = district.x - district.width * 0.5 + endMargin + inset
       const xEnd = district.x + district.width * 0.5 - endMargin - inset
       const xLength = Math.max(0.1, xEnd - xStart)
