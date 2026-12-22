@@ -8,7 +8,7 @@ import { CodeEditor } from './night/CodeEditor'
 import { ReelOverlay } from './night/Reel'
 
 // ?q=low | medium | high (default high). Lower it on laptops with integrated graphics.
-const quality = new URLSearchParams(window.location.search).get('q') || (window.innerWidth < 760 ? 'medium' : 'high')
+const quality = new URLSearchParams(window.location.search).get('q') || (window.innerWidth < 760 ? 'low' : 'medium')
 const pixelRatio = quality === 'low' ? 1 : quality === 'medium' ? 1.5 : Math.min(window.devicePixelRatio || 1, 2)
 
 export default function App() {
