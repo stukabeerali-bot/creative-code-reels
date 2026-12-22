@@ -5,6 +5,7 @@ import { Terrain, Grass, SpriteFlowers, LeafSprites, SpriteScale, Sky, Clouds, S
 import { Pollen, DriftingPetals, LightRays } from './world/Atmosphere'
 import Flowers from './flowers/Flowers'
 import PhotoFlowers from './garden/PhotoFlowers'
+import GardenDistricts from './garden/GardenDistricts'
 import Butterflies from './creatures/Butterflies'
 import Rabbits from './creatures/Rabbits'
 import CameraDirector from './camera/CameraDirector'
@@ -72,6 +73,7 @@ export default function World({ quality = 'high' }) {
       <Sky />
       <Clouds />
       <Terrain />
+      {!REEL && <GardenDistricts />}
       <Grass count={REEL ? Math.round(q.grass * 0.5) : q.grass} />
       {REEL && !location.search.includes('nog') && <RealGrass />}
       <LeafSprites count={q.leaves} />
