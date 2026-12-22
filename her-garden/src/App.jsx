@@ -8,7 +8,8 @@ import { CodeEditor } from './night/CodeEditor'
 import { ReelOverlay } from './night/Reel'
 
 // ?q=low | medium | high (default high). Lower it on laptops with integrated graphics.
-const quality = new URLSearchParams(window.location.search).get('q') || 'high'
+const quality = new URLSearchParams(window.location.search).get('q') || (window.innerWidth < 760 ? 'medium' : 'high')
+const pixelRatio = quality === 'low' ? 1 : quality === 'medium' ? 1.5 : Math.min(window.devicePixelRatio || 1, 2)
 
 export default function App() {
   return (
@@ -17,8 +18,8 @@ export default function App() {
       <Canvas
         frameloop={REEL ? 'never' : 'always'}
         shadows
-        dpr={[1, quality === 'low' ? 1.25 : 1.75]}
-        gl={{ preserveDrawingBuffer: REEL, antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+        dpr={[1, pixelRatio]}
+        gl={{ preserveDrawingBuffer: REEL, antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
         camera={{ fov: CODE ? 48 : 55, near: 0.05, far: 2000, position: [26, 46, 118] }}
       >
         <Suspense fallback={null}>
