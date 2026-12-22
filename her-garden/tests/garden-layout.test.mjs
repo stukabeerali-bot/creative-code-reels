@@ -146,7 +146,7 @@ test('planting rows and soil furrows share the same sweeping curve', async () =>
   assert.match(layout, /curvedRowOffset\(u, row, district\.rowAmplitude\)/)
   assert.match(beds, /curvedRowOffset\(u, boundary/)
   assert.match(districts, /function curvedRowOffset/)
-  assert.match(beds, /const SIGNBOARD_LEVELS = \[5\.2, 4\.35, 3\.5, 2\.65, 1\.8, 0\.95\]/)
+  assert.match(beds, /const SIGNBOARD_LEVELS = \[6\.1, 5\.2, 4\.3, 3\.4, 2\.5, 1\.6\]/)
   assert.match(beds, /const levels = SIGNBOARD_LEVELS/)
 })
 
