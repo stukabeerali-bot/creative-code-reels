@@ -22,9 +22,9 @@ import { ReelDriver, ReelCamera, updateOverlay } from './night/Reel'
 import * as THREE from 'three'
 
 const QUALITY = {
-  low: { flowers: 0.8, grass: 18000, sprites: 42000, leaves: 18000, butterflies: 8, shadows: 1024 },
-  medium: { flowers: 0.9, grass: 32000, sprites: 80000, leaves: 32000, butterflies: 12, shadows: 1536 },
-  high: { flowers: 1, grass: 60000, sprites: 140000, leaves: 60000, butterflies: 18, shadows: 2048 },
+  low: { flowers: 0.42, grass: 3500, sprites: 11000, leaves: 4000, butterflies: 5, shadows: 512, nightFlowers: 100, fireflies: 320, pollen: 320, petals: 35 },
+  medium: { flowers: 0.68, grass: 12000, sprites: 30000, leaves: 10000, butterflies: 9, shadows: 1024, nightFlowers: 260, fireflies: 700, pollen: 700, petals: 90 },
+  high: { flowers: 1, grass: 40000, sprites: 90000, leaves: 36000, butterflies: 14, shadows: 1536, nightFlowers: 420, fireflies: 1100, pollen: 1100, petals: 120 },
 }
 
 function Clock() {
@@ -59,7 +59,7 @@ function Sun({ mapSize }) {
   )
 }
 
-const FX = new URLSearchParams(window.location.search).get('fx') !== '0' // ?fx=0 turns off post effects (debugging)
+const FX = new URLSearchParams(window.location.search).get('fx') === '1' // Post-processing is opt-in; the default stays crisp and light.
 
 export default function World({ quality = 'high' }) {
   const q = QUALITY[quality] || QUALITY.high
@@ -72,24 +72,24 @@ export default function World({ quality = 'high' }) {
       <Sun mapSize={q.shadows} />
       <Sky />
       <Clouds />
-      <Terrain />
+      <Terrain quality={quality} />
       {!REEL && <GardenDistricts />}
       <Grass count={REEL ? Math.round(q.grass * 0.5) : q.grass} />
       {REEL && !location.search.includes('nog') && <RealGrass />}
       <LeafSprites count={q.leaves} />
       <SpriteFlowers count={q.sprites} />
       {/* hand-built 3D species are now a supporting cast; the photo library leads */}
-      {!REEL && <Flowers density={q.flowers * 0.85} />}
+      {!REEL && <Flowers density={q.flowers} />}
       <PhotoFlowers quality={quality} />
       {!REEL && <Rabbits />}
       {!location.search.includes('nob') && <Butterflies count={q.butterflies} />}
-      <Pollen />
-      <DriftingPetals />
+      <Pollen count={q.pollen} />
+      <DriftingPetals count={q.petals} />
       <LightRays />
       {REEL ? <><ReelDriver /><ReelCamera /></> : <CameraDirector />}
       {REEL && <DayNightFlowers />}
-      <NightFlowers />
-      <Fireflies />
+      <NightFlowers count={q.nightFlowers} />
+      <Fireflies count={q.fireflies} />
       {REEL && <FireflyHearts />}
       {FX && <EffectComposer multisampling={4}>
         <NightGrade />
