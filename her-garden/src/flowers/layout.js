@@ -46,4 +46,4 @@ export function layoutFlowers(density = 1) {
 }
 
 const HEAD_H = { poppy: 0.95, rose: 0.85, lavender: 1.0, daisy: 0.62, cosmos: 1.1, cornflower: 0.78, tulip: 0.8, marigold: 0.58, meadow: 0.4, sunflower: 1.45, iris: 0.95 }
-export const headHeight = (k) => HEAD_H[k]
+export const headHeight = (k) => HEAD_H[k] ?? (k.toLowerCase().includes('rose') ? HEAD_H.rose : k.toLowerCase().includes('tulip') ? HEAD_H.tulip : HEAD_H.meadow)
