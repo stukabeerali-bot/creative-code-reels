@@ -309,19 +309,19 @@ function GardenBed({ district }) {
   const soilGeometry = useMemo(() => makeFieldSoilGeometry(district, ground), [district, ground])
   const furrowGeometry = useMemo(() => makeFurrowGeometry(district, ground), [district, ground])
   const soil = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#493b2e', roughness: 1,
+    color: '#70523b', roughness: 1,
   }), [])
   const furrow = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#302a21', roughness: 1,
+    color: '#3b2a21', roughness: 1,
   }), [])
   const headland = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#a99473', roughness: 1,
+    color: '#c5ad89', roughness: 1,
   }), [])
   const grassBank = useMemo(() => new THREE.MeshStandardMaterial({
     color: '#55734a', roughness: 1,
   }), [])
   const water = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#345f63', roughness: 0.24, metalness: 0.08,
+    color: '#4c8990', roughness: 0.28, metalness: 0.06,
   }), [])
 
   const width = district.width
