@@ -2,121 +2,225 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import gsap from 'gsap'
-import { heightAt, PATH } from '../world/terrain'
+import { heightAt } from '../world/terrain'
 import { useValley, live } from '../store'
-import { windUniforms } from '../shaders/wind'
 import { SPECIES } from '../flowers/geometry'
 
 const damp = THREE.MathUtils.damp
+const clamp = THREE.MathUtils.clamp
 
-// Open-world camera: WASD/arrow keys or the on-screen joystick move freely.
-// Drag to look around; scroll/pinch-style wheel to zoom. The map button toggles an aerial view.
 export default function CameraDirector() {
   const { camera, gl } = useThree()
   const focus = useValley(s => s.focus)
-  const movement = useValley(s => s.movement)
   const viewMode = useValley(s => s.viewMode)
+  const focusTween = useRef()
   const state = useMemo(() => ({
-    x: 0, z: 20, yaw: 0, pitch: -0.08, yawTarget: 0, pitchTarget: -0.08,
-    zoom: 8, zoomTarget: 8, intro: 0, drag: null, keys: {},
+    x: 0, z: 20, yaw: 0, yawTarget: 0, pitch: 0.18, pitchTarget: 0.18,
+    zoom: 9, zoomTarget: 9, intro: 0, drag: null, keys: {},
     focusBlend: 0, focusTarget: 0,
     position: new THREE.Vector3(), look: new THREE.Vector3(),
     focusPosition: new THREE.Vector3(), focusLook: new THREE.Vector3(),
-    topY: 34,
+    ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), point: new THREE.Vector3(),
   }), [])
-  const tmp = useMemo(() => ({ ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), a: new THREE.Vector3(), b: new THREE.Vector3() }), [])
-  const focusTween = useRef()
 
   useEffect(() => {
-    const tw = gsap.to(state, { intro: 1, duration: 5, ease: 'power2.inOut', delay: 0.25,
-      onComplete: () => useValley.getState().set({ started: true }) })
+    const tw = gsap.to(state, {
+      intro: 1, duration: 4.5, ease: 'power2.inOut', delay: 0.25,
+      onComplete: () => useValley.getState().set({ started: true }),
+    })
     return () => tw.kill()
   }, [])
 
   useEffect(() => {
     focusTween.current?.kill()
     if (focus) {
-      state.focusLook.set(focus.position.x, focus.position.y, focus.position.z)
-      state.focusPosition.set(focus.position.x + 0.9, focus.position.y + 0.55, focus.position.z + 1.2)
-      focusTween.current = gsap.to(state, { focusTarget: 1, duration: 0.8 })
-    } else focusTween.current = gsap.to(state, { focusTarget: 0, duration: 0.7 })
+      const p = focus.position
+      const dx = state.x - p.x, dz = state.z - p.z
+      const length = Math.hypot(dx, dz) || 1
+      state.focusLook.set(p.x, p.y + 0.06, p.z)
+      state.focusPosition.set(p.x + dx / length * 1.15, p.y + 0.65, p.z + dz / length * 1.15)
+      focusTween.current = gsap.to(state, { focusTarget: 1, duration: 0.9, ease: 'power2.inOut' })
+    } else {
+      focusTween.current = gsap.to(state, { focusTarget: 0, duration: 0.7, ease: 'power2.inOut' })
+    }
   }, [focus])
 
   useEffect(() => {
     const el = gl.domElement
-    const onDown = e => { state.drag = { x:e.clientX, y:e.clientY, yaw:state.yawTarget, pitch:state.pitchTarget }; el.setPointerCapture?.(e.pointerId) }
-    const onMove = e => {
-      if (!state.drag) return
-      state.yawTarget = state.drag.yaw - (e.clientX-state.drag.x)*0.004
-      state.pitchTarget = THREE.MathUtils.clamp(state.drag.pitch - (e.clientY-state.drag.y)*0.003, -0.75, 0.45)
-    }
-    const onUp = e => {
-      const moved = state.drag && Math.hypot(e.clientX-state.drag.x,e.clientY-state.drag.y)>6
-      state.drag = null
-      if (moved) return
-      const r=el.getBoundingClientRect()
-      tmp.ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1)
-      tmp.ray.setFromCamera(tmp.ndc,camera)
-      let best=null,bd=1e9
-      for(const h of live.flowerHeads){
-        tmp.a.set(h.x-camera.position.x,h.y-camera.position.y,h.z-camera.position.z)
-        const along=tmp.a.dot(tmp.ray.ray.direction)
-        if(along<0.3||along>24) continue
-        const perp=Math.sqrt(Math.max(0,tmp.a.lengthSq()-along*along))
-        if(perp<0.16+0.08*h.s&&along<bd){best=h;bd=along}
+    const onDown = e => {
+      const mode = useValley.getState().viewMode
+      if (mode === 'top') {
+        state.drag = {
+          mode: e.button === 2 || e.shiftKey ? 'map-rotate' : 'map-pan',
+          x: e.clientX, y: e.clientY,
+          mapX: useValley.getState().mapX,
+          mapZ: useValley.getState().mapZ,
+          rotation: useValley.getState().mapRotation,
+        }
+      } else {
+        state.drag = { mode: 'look', x: e.clientX, y: e.clientY, yaw: state.yawTarget, pitch: state.pitchTarget }
       }
-      if(best){
-        const sp=SPECIES[best.type]
-        if(sp) useValley.getState().set({focus:{name:sp.name,latin:sp.latin,position:{x:best.x,y:best.y,z:best.z}}})
-      } else if(useValley.getState().focus) useValley.getState().set({focus:null})
+      el.setPointerCapture?.(e.pointerId)
     }
-    const onWheel=e=>{state.zoomTarget=THREE.MathUtils.clamp(state.zoomTarget+e.deltaY*0.012,3,24)}
-    const onKeyDown=e=>{state.keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='Escape')useValley.getState().set({focus:null})}
-    const onKeyUp=e=>{state.keys[e.key.toLowerCase()]=false}
-    el.addEventListener('pointerdown',onDown);el.addEventListener('pointermove',onMove);el.addEventListener('pointerup',onUp);el.addEventListener('pointercancel',onUp);el.addEventListener('wheel',onWheel,{passive:true})
-    window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp)
-    return ()=>{el.removeEventListener('pointerdown',onDown);el.removeEventListener('pointermove',onMove);el.removeEventListener('pointerup',onUp);el.removeEventListener('pointercancel',onUp);el.removeEventListener('wheel',onWheel);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp)}
-  },[camera,gl])
 
-  useFrame((_,rawDt)=>{
-    const dt=Math.min(rawDt,0.05), k=state.keys
-    const mx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0)+movement.x
-    const mz=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0)+movement.y
-    const len=Math.hypot(mx,mz)
-    if(len>0.01&&state.intro>0.98&&!focus){
-      const speed=5.2*dt/Math.max(1,len)
-      const forwardX=-Math.sin(state.yaw),forwardZ=-Math.cos(state.yaw)
-      const rightX=Math.cos(state.yaw),rightZ=-Math.sin(state.yaw)
-      state.x+=((rightX*mx)+(forwardX*mz))*speed
-      state.z+=((rightZ*mx)+(forwardZ*mz))*speed
-      state.x=THREE.MathUtils.clamp(state.x,-55,55)
-      state.z=THREE.MathUtils.clamp(state.z,-105,55)
+    const onMove = e => {
+      const drag = state.drag
+      if (!drag) return
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+      if (drag.mode === 'look') {
+        state.yawTarget = drag.yaw - dx * 0.004
+        state.pitchTarget = clamp(drag.pitch - dy * 0.003, -0.18, 0.68)
+      } else if (drag.mode === 'map-rotate') {
+        useValley.getState().set({ mapRotation: drag.rotation + dx * 0.006 })
+      } else {
+        const values = useValley.getState()
+        const scale = 2 * values.mapHeight * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(1, el.clientHeight)
+        const c = Math.cos(values.mapRotation), s = Math.sin(values.mapRotation)
+        const rightX = c, rightZ = s
+        const upX = s, upZ = -c
+        useValley.getState().set({
+          mapX: drag.mapX - rightX * dx * scale + upX * dy * scale,
+          mapZ: drag.mapZ - rightZ * dx * scale + upZ * dy * scale,
+        })
+      }
     }
-    state.yaw=damp(state.yaw,state.yawTarget,7,dt)
-    state.pitch=damp(state.pitch,state.pitchTarget,7,dt)
-    state.zoom=damp(state.zoom,state.zoomTarget,5,dt)
-    state.focusBlend=damp(state.focusBlend,state.focusTarget,5,dt)
-    const ground=heightAt(state.x,state.z)
-    const dir=new THREE.Vector3(-Math.sin(state.yaw),0,-Math.cos(state.yaw))
-    const eye=ground+1.75
-    state.position.set(state.x-dir.x*state.zoom,eye+Math.sin(state.pitch)*state.zoom,state.z-dir.z*state.zoom)
-    state.look.set(state.x+dir.x*7,eye+Math.sin(state.pitch)*5,state.z+dir.z*7)
-    if(viewMode==='top'){
-      state.position.set(state.x,ground+state.topY,state.z+0.01)
-      state.look.set(state.x,ground,state.z)
+
+    const nearestFlower = e => {
+      const rect = el.getBoundingClientRect()
+      state.ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
+      state.ray.setFromCamera(state.ndc, camera)
+      let nearest = null, nearestDistance = Infinity
+      for (const h of live.flowerHeads) {
+        if (!Number.isFinite(h.x) || !Number.isFinite(h.y) || !Number.isFinite(h.z)) continue
+        state.point.set(h.x - camera.position.x, h.y - camera.position.y, h.z - camera.position.z)
+        const along = state.point.dot(state.ray.ray.direction)
+        if (along < 0.3 || along > 26) continue
+        const perpendicular = Math.sqrt(Math.max(0, state.point.lengthSq() - along * along))
+        const tolerance = 0.1 + 0.12 * (h.s || 1) + along * 0.003
+        if (perpendicular < tolerance && along < nearestDistance) {
+          nearest = h
+          nearestDistance = along
+        }
+      }
+      return nearest
     }
-    if(state.focusBlend>0){
-      state.position.lerp(state.focusPosition,state.focusBlend)
-      state.look.lerp(state.focusLook,state.focusBlend)
+
+    const onUp = e => {
+      const drag = state.drag
+      if (!drag) return
+      const moved = Math.hypot(e.clientX - drag.x, e.clientY - drag.y)
+      state.drag = null
+      if (drag.mode !== 'look' || moved > 7 || useValley.getState().viewMode !== 'walk') return
+      const flower = nearestFlower(e)
+      if (flower) {
+        const species = SPECIES[flower.type]
+        if (species) useValley.getState().set({
+          focus: { name: species.name, latin: species.latin, position: { x: flower.x, y: flower.y, z: flower.z } },
+        })
+      } else if (useValley.getState().focus) {
+        useValley.getState().set({ focus: null })
+      }
     }
-    // Ease from the original elevated intro into the playable camera.
-    if(state.intro<1){
-      const start=new THREE.Vector3(0,42,62), startLook=new THREE.Vector3(0,0,-18)
-      state.position.lerpVectors(start,state.position,state.intro)
-      state.look.lerpVectors(startLook,state.look,state.intro)
+
+    const onWheel = e => {
+      if (useValley.getState().viewMode === 'top') {
+        const mapHeight = clamp(useValley.getState().mapHeight + e.deltaY * 0.16, 65, 300)
+        useValley.getState().set({ mapHeight })
+      } else {
+        state.zoomTarget = clamp(state.zoomTarget + e.deltaY * 0.012, 4.5, 22)
+      }
     }
-    camera.position.copy(state.position);camera.lookAt(state.look)
-    windUniforms.uPointerOn.value=0
+    const onContextMenu = e => e.preventDefault()
+    const onKeyDown = e => {
+      const key = e.key.toLowerCase()
+      state.keys[key] = true
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) e.preventDefault()
+      if (key === 'escape') useValley.getState().set({ focus: null, selectedRabbit: null })
+    }
+    const onKeyUp = e => { state.keys[e.key.toLowerCase()] = false }
+    const clearInput = () => {
+      state.keys = {}
+      useValley.getState().set({ movement: { x: 0, y: 0 } })
+    }
+    el.addEventListener('pointerdown', onDown)
+    el.addEventListener('pointermove', onMove)
+    el.addEventListener('pointerup', onUp)
+    el.addEventListener('pointercancel', onUp)
+    el.addEventListener('wheel', onWheel, { passive: true })
+    el.addEventListener('contextmenu', onContextMenu)
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', clearInput)
+    return () => {
+      el.removeEventListener('pointerdown', onDown)
+      el.removeEventListener('pointermove', onMove)
+      el.removeEventListener('pointerup', onUp)
+      el.removeEventListener('pointercancel', onUp)
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('contextmenu', onContextMenu)
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', clearInput)
+    }
+  }, [camera, gl])
+
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05)
+    const values = useValley.getState()
+    const keys = state.keys
+    const move = values.movement || { x: 0, y: 0 }
+    const horizontal = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + move.x
+    const forward = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + move.y
+
+    if (values.viewMode === 'top') {
+      const speed = Math.max(5, values.mapHeight * 0.085) * dt
+      const c = Math.cos(values.mapRotation), s = Math.sin(values.mapRotation)
+      const rightX = c, rightZ = s, upX = s, upZ = -c
+      const mapX = values.mapX + (rightX * horizontal + upX * forward) * speed
+      const mapZ = values.mapZ + (rightZ * horizontal + upZ * forward) * speed
+      if (Math.abs(horizontal) + Math.abs(forward) > 0.001) useValley.getState().set({ mapX, mapZ })
+      const targetY = heightAt(values.mapX, values.mapZ)
+      camera.up.set(upX, 0, upZ)
+      camera.position.set(values.mapX, targetY + values.mapHeight, values.mapZ)
+      camera.lookAt(values.mapX, targetY, values.mapZ)
+      return
+    }
+
+    camera.up.set(0, 1, 0)
+    if (Math.abs(horizontal) + Math.abs(forward) > 0.001 && !values.focus) {
+      const speed = 5.8 * dt / Math.max(1, Math.hypot(horizontal, forward))
+      const forwardX = -Math.sin(state.yaw), forwardZ = -Math.cos(state.yaw)
+      const rightX = Math.cos(state.yaw), rightZ = -Math.sin(state.yaw)
+      state.x += (rightX * horizontal + forwardX * forward) * speed
+      state.z += (rightZ * horizontal + forwardZ * forward) * speed
+      state.x = clamp(state.x, -54, 54)
+      state.z = clamp(state.z, -105, 55)
+    }
+
+    state.yaw = damp(state.yaw, state.yawTarget, 7, dt)
+    state.pitch = damp(state.pitch, state.pitchTarget, 7, dt)
+    state.zoom = damp(state.zoom, state.zoomTarget, 5, dt)
+    state.focusBlend = damp(state.focusBlend, state.focusTarget, 5, dt)
+
+    const ground = heightAt(state.x, state.z)
+    const forwardX = -Math.sin(state.yaw), forwardZ = -Math.cos(state.yaw)
+    const eye = ground + 1.78
+    state.position.set(state.x - forwardX * state.zoom, eye + Math.sin(state.pitch) * state.zoom, state.z - forwardZ * state.zoom)
+    state.look.set(state.x + forwardX * 7, eye - 0.25, state.z + forwardZ * 7)
+
+    if (state.focusBlend > 0) {
+      state.position.lerp(state.focusPosition, state.focusBlend)
+      state.look.lerp(state.focusLook, state.focusBlend)
+    }
+    if (state.intro < 1) {
+      const start = new THREE.Vector3(0, 38, 62)
+      const startLook = new THREE.Vector3(0, 0.5, -18)
+      state.position.lerpVectors(start, state.position, state.intro)
+      state.look.lerpVectors(startLook, state.look, state.intro)
+    }
+    camera.position.copy(state.position)
+    camera.lookAt(state.look)
   })
+
   return null
 }
