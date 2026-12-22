@@ -7,6 +7,7 @@ import { Pollen, DriftingPetals, LightRays } from './world/Atmosphere'
 import Flowers from './flowers/Flowers'
 import PhotoFlowers from './garden/PhotoFlowers'
 import GardenDistricts from './garden/GardenDistricts'
+import DutchBackdrop from './world/DutchBackdrop'
 import Butterflies from './creatures/Butterflies'
 import Rabbits from './creatures/Rabbits'
 import { windUniforms } from './shaders/wind'
@@ -77,7 +78,8 @@ export default function World({ quality = 'high' }) {
       <Sky />
       <Clouds />
       <Terrain quality={quality} />
-      {!REEL && <GardenDistricts />}
+      {!REEL && <DutchBackdrop />}
+      {!REEL && <GardenDistricts />
       <Grass count={REEL ? Math.round(q.grass * 0.5) : q.grass} />
       {REEL && !location.search.includes('nog') && <RealGrass />}
       <LeafSprites count={q.leaves} />
