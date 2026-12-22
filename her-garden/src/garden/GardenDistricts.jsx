@@ -171,8 +171,12 @@ function MainSignpost() {
       {GARDEN_DISTRICTS.map((district, index) => (
         <DirectionBoard key={district.key} district={district} y={levels[index]} />
       ))}
-      <mesh position={[0, 0.12, 0]}>
-        <cylinderGeometry args={[0.52, 0.62, 0.24, 20]} />
+      <mesh position={[0, 0.035, 0]}>
+        <cylinderGeometry args={[3.25, 3.45, 0.07, 40]} />
+        <meshStandardMaterial color="#ab997f" roughness={1} />
+      </mesh>
+      <mesh position={[0, 0.14, 0]}>
+        <cylinderGeometry args={[0.58, 0.68, 0.2, 24]} />
         <meshStandardMaterial color="#7a6650" roughness={0.94} />
       </mesh>
     </group>
