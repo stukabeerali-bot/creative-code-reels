@@ -94,7 +94,6 @@ export default function CameraDirector() {
       } else {
         state.drag = { mode: 'look', x: e.clientX, y: e.clientY, yaw: state.yawTarget, pitch: state.pitchTarget }
       }
-      el.setPointerCapture?.(e.pointerId)
     }
 
     const onMove = e => {
