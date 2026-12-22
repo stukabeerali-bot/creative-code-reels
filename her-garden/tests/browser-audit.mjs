@@ -153,12 +153,16 @@ try {
   const desktopWalkFrame = await saveCanvasFrame(desktop, `${resultDir}/desktop-walk.png`)
   await assertNoOverlap(desktop, '.bar .brand', '.bar nav', 'desktop header')
 
-  // Move onto the Pink Rose board, verify its hover target, then activate it.
-  await desktop.mouse.move(720, 334)
+  // Read the actual projected Pink Rose arrow centre and click its rendered position.
+  await desktop.waitForFunction(() => window.__GARDEN_SIGN_POSITIONS__?.pinkRose, { timeout: 7000 })
+  const signPoint = await desktop.evaluate(() => window.__GARDEN_SIGN_POSITIONS__.pinkRose)
+  assert.ok(signPoint.x > 0 && signPoint.x < 1440 && signPoint.y > 0 && signPoint.y < 900,
+    `Pink Rose sign is outside the viewport: ${JSON.stringify(signPoint)}`)
+  await desktop.mouse.move(signPoint.x, signPoint.y)
   await desktop.waitForTimeout(250)
   const signCursor = await desktop.evaluate(() => document.body.style.cursor)
-  assert.equal(signCursor, 'pointer', `The signboard is not receiving pointer hover at the expected screen location (cursor: ${signCursor || 'default'})`)
-  await desktop.mouse.click(720, 334)
+  assert.equal(signCursor, 'pointer', `The signboard is not receiving pointer hover at its projected position (cursor: ${signCursor || 'default'})`)
+  await desktop.mouse.click(signPoint.x, signPoint.y)
   await desktop.waitForFunction(() => window.__GARDEN_SIGN_CLICK__ === 'pinkRose', { timeout: 5000 })
   await desktop.waitForSelector('.garden-arrival', { timeout: 10000 })
   const arrival = await desktop.locator('.garden-arrival').innerText()
@@ -179,7 +183,7 @@ try {
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
   debugPage = mobile
   await collectErrors(mobile, 'mobile')
-  const mobileResponse = await mobile.goto('http://127.0.0.1:4173/?q=low', { waitUntil: 'domcontentloaded', timeout: 60000 })
+  const mobileResponse = await mobile.goto('http://127.0.0.1:4173/?q=low&capture=1', { waitUntil: 'domcontentloaded', timeout: 60000 })
   assert.ok(mobileResponse?.ok(), `Mobile page did not load: ${mobileResponse?.status()}`)
   await mobile.waitForSelector('canvas', { timeout: 30000 })
   await mobile.waitForTimeout(8000)
