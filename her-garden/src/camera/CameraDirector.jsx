@@ -143,7 +143,7 @@ export default function CameraDirector() {
       if (!drag) return
       const moved = Math.hypot(e.clientX - drag.x, e.clientY - drag.y)
       state.drag = null
-      if (drag.mode !== 'look' || moved > 7 || useValley.getState().viewMode !== 'walk') return
+      if (drag.mode !== 'look' || moved > 7 || useValley.getState().viewMode !== 'walk' || useValley.getState().teleportTarget) return
       const flower = nearestFlower(e)
       if (flower) {
         const species = SPECIES[flower.type]
