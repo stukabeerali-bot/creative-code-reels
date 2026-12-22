@@ -96,11 +96,12 @@ export function districtCameraTarget(district) {
   const entrance = districtEntrance(district)
   const inward = district.entrySide === 'east' ? -1 : 1
   return {
-    x: entrance.x + inward * 2.8,
-    z: district.z,
-    yaw: district.entrySide === 'east' ? Math.PI / 2 : -Math.PI / 2,
-    zoom: 9,
-    pitch: 0.1,
+    // Arrive near the front edge and look down the full length of the flower rows.
+    x: district.x,
+    z: district.z + district.depth * 0.5 - 4.5,
+    yaw: 0,
+    zoom: 11.5,
+    pitch: 0.28,
     gardenKey: district.key,
     gardenTitle: district.title,
   }
