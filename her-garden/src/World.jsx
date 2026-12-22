@@ -23,7 +23,7 @@ import { ReelDriver, ReelCamera, updateOverlay } from './night/Reel'
 import * as THREE from 'three'
 
 const QUALITY = {
-  low: { flowers: 0.42, grass: 3500, sprites: 11000, leaves: 4000, butterflies: 5, shadows: 512, nightFlowers: 100, fireflies: 320, pollen: 320, petals: 35 },
+  low: { flowers: 0.42, grass: 1200, sprites: 3000, leaves: 1200, butterflies: 3, shadows: 512, nightFlowers: 80, fireflies: 160, pollen: 150, petals: 18 },
   medium: { flowers: 0.68, grass: 12000, sprites: 30000, leaves: 10000, butterflies: 9, shadows: 1024, nightFlowers: 260, fireflies: 700, pollen: 700, petals: 90 },
   high: { flowers: 1, grass: 40000, sprites: 90000, leaves: 36000, butterflies: 14, shadows: 1536, nightFlowers: 420, fireflies: 1100, pollen: 1100, petals: 120 },
 }
