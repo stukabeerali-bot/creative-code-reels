@@ -31,7 +31,7 @@ const COSMOS = ['cosmos_pink', 'cosmos_magenta', 'cosmos_white', 'cosmos_lavende
 // card height range (m) for full-plant sprites, tuned so their flower heads match the head sprites
 const PLANT_H = { poppy_peach: [0.75, 1.05], poppy_crimson: [0.44, 0.6], bud_peach: [0.42, 0.6], bud_scarlet: [0.55, 0.8], bud_cosmos: [0.62, 0.92] }
 
-const QUALITY = { low: { flowers: 2500, leaves: 1400 }, medium: { flowers: 6500, leaves: 3200 }, high: { flowers: 14000, leaves: 7000 } }
+const QUALITY = { low: { flowers: 1200, leaves: 650 }, medium: { flowers: 6500, leaves: 3200 }, high: { flowers: 14000, leaves: 7000 } }
 
 const fogNear = FOG.near.toFixed(1), fogFar = FOG.far.toFixed(1)
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
