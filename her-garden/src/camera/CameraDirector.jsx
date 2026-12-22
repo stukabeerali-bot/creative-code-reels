@@ -242,6 +242,8 @@ export default function CameraDirector() {
         selectedGarden: values.selectedGarden,
         motionGarden: state.teleportMotion?.target?.gardenKey ?? null,
         motionElapsed: state.teleportMotion?.elapsed ?? null,
+        actor: { x: state.x, z: state.z, yaw: state.yaw, viewMode: values.viewMode },
+        map: { x: values.mapX, z: values.mapZ, height: values.mapHeight, rotation: values.mapRotation },
         camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
       }
     }
