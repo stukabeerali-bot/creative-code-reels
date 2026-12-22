@@ -9,7 +9,7 @@ export const useValley = create((set) => ({
   movement: { x: 0, y: 0 },
   mapX: 0,
   mapZ: -24,
-  mapHeight: 225,
+  mapHeight: typeof window !== 'undefined' && window.innerWidth < 760 ? 205 : 145,
   mapRotation: 0,
   teleportTarget: null,
   selectedGarden: null,
