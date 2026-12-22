@@ -5,6 +5,12 @@ import { chromium } from 'playwright'
 const resultDir = 'test-results'
 await mkdir(resultDir, { recursive: true })
 const failures = []
+
+async function saveCanvasFrame(page, filePath) {
+  const dataUrl = await page.locator('canvas').evaluate((canvas) => canvas.toDataURL('image/png'))
+  assert.ok(dataUrl.startsWith('data:image/png;base64,'), 'Canvas did not produce a PNG frame')
+  await writeFile(filePath, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'))
+}
 const browser = await chromium.launch({
   headless: true,
   args: [
@@ -49,7 +55,7 @@ async function assertNoOverlap(page, firstSelector, secondSelector, label) {
 try {
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   await collectErrors(desktop, 'desktop')
-  const response = await desktop.goto('http://127.0.0.1:4173/?q=low', { waitUntil: 'domcontentloaded', timeout: 60000 })
+  const response = await desktop.goto('http://127.0.0.1:4173/?q=low&capture=1', { waitUntil: 'domcontentloaded', timeout: 60000 })
   assert.ok(response?.ok(), `Desktop page did not load: ${response?.status()}`)
   await desktop.waitForSelector('canvas', { timeout: 30000 })
   // Capture the actual first render and React/WebGL diagnostics before asserting UI readiness.
@@ -79,7 +85,7 @@ try {
     ...desktopStartup,
     browserErrors: failures.slice(),
   }, null, 2))
-  await desktop.screenshot({ path: `${resultDir}/desktop-startup.png`, timeout: 45000, animations: 'disabled' })
+  await saveCanvasFrame(desktop, `${resultDir}/desktop-startup.png`)
   assert.ok(desktopStartup.hasUI, `Desktop React UI did not mount. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(desktopStartup.canvas?.webgl, `Desktop WebGL did not initialise. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(desktopStartup.hintText.length > 0, `Garden start controls never appeared. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
@@ -97,7 +103,7 @@ try {
   assert.ok(canvas.hasWebGL, 'Desktop canvas did not create a WebGL context')
   assert.ok(canvas.width >= 1000 && canvas.height >= 600, 'Desktop WebGL drawing buffer is unexpectedly small')
 
-  await desktop.screenshot({ path: `${resultDir}/desktop-walk.png`, fullPage: true })
+  await saveCanvasFrame(desktop, `${resultDir}/desktop-walk.png`)
   await assertNoOverlap(desktop, '.bar .brand', '.bar nav', 'desktop header')
 
   // The five in-world arrows must be clickable and teleport to a named garden.
@@ -105,13 +111,13 @@ try {
   await desktop.waitForSelector('.garden-arrival', { timeout: 7000 })
   const arrival = await desktop.locator('.garden-arrival').innerText()
   assert.match(arrival, /Now exploring/)
-  await desktop.screenshot({ path: `${resultDir}/desktop-sign-teleport.png`, fullPage: true })
+  await saveCanvasFrame(desktop, `${resultDir}/desktop-sign-teleport.png`)
 
   // Check the aerial map toggle and its controls on desktop.
   await desktop.getByRole('button', { name: 'Open aerial map' }).click()
   await desktop.waitForSelector('.map-controls', { state: 'visible', timeout: 5000 })
   await assertNoOverlap(desktop, '.move-pad', '.map-controls', 'desktop aerial controls')
-  await desktop.screenshot({ path: `${resultDir}/desktop-aerial.png`, fullPage: true })
+  await saveCanvasFrame(desktop, `${resultDir}/desktop-aerial.png`)
   await desktop.close()
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
@@ -145,19 +151,19 @@ try {
     ...mobileStartup,
     browserErrors: failures.slice(),
   }, null, 2))
-  await mobile.screenshot({ path: `${resultDir}/mobile-startup.png`, timeout: 45000, animations: 'disabled' })
+  await saveCanvasFrame(mobile, `${resultDir}/mobile-startup.png`)
   assert.ok(mobileStartup.hasUI, `Mobile React UI did not mount. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(mobileStartup.canvas?.webgl, `Mobile WebGL did not initialise. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(mobileStartup.hintText.length > 0, `Mobile garden start controls never appeared. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
   await mobile.waitForTimeout(1200)
-  await mobile.screenshot({ path: `${resultDir}/mobile-walk.png`, fullPage: true })
+  await saveCanvasFrame(mobile, `${resultDir}/mobile-walk.png`)
   await assertNoOverlap(mobile, '.bar .brand', '.bar nav', 'mobile header')
 
   await mobile.getByRole('button', { name: 'Open aerial map' }).click()
   await mobile.waitForSelector('.map-controls', { state: 'visible', timeout: 5000 })
   await assertNoOverlap(mobile, '.move-pad', '.map-controls', 'mobile aerial controls')
   await assertNoOverlap(mobile, '.scroll-hint', '.move-pad', 'mobile instruction hint')
-  await mobile.screenshot({ path: `${resultDir}/mobile-aerial.png`, fullPage: true })
+  await saveCanvasFrame(mobile, `${resultDir}/mobile-aerial.png`)
   await mobile.close()
 
   assert.deepEqual(failures, [], `Browser logged rendering or network errors:\n${failures.join('\n')}`)
