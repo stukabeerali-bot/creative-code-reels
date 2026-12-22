@@ -57,6 +57,18 @@ test('each field contains hundreds of its own individual plants and no mixed 3D 
   }
 })
 
+test('low quality retains hundreds of flowers per field while rendering fewer instances', () => {
+  const high = layoutFlowers(0.85)
+  const low = layoutFlowers(0.42)
+  for (const field of GARDEN_DISTRICTS) {
+    assert.ok(low.bySpecies[field.key].length > 500, `Low quality left too few flowers in ${field.key}`)
+    assert.ok(
+      low.bySpecies[field.key].length < high.bySpecies[field.key].length,
+      `Low quality did not reduce flower instances in ${field.key}`,
+    )
+  }
+})
+
 test('all signpost destinations have a positive walking distance and a camera position inside their field', () => {
   for (const field of GARDEN_DISTRICTS) {
     assert.ok(districtDistance(field) > 0)
