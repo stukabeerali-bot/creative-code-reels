@@ -16,6 +16,7 @@ import atlas from '../garden-atlas.json'
 import { windUniforms, windGLSL } from '../shaders/wind'
 import { rng, noise2, heightAt, distToPathFast, PATH } from '../world/terrain'
 import { SUN, FOG } from '../world/Landscape'
+import { isInsideFlowerDistrict } from './districts'
 import { setHeads } from '../store'
 
 const SPR = Object.fromEntries(atlas.sprites.map((s) => [s.name, s]))
@@ -48,6 +49,7 @@ function plantGarden(q) {
     const p = pts[Math.floor(R() * pts.length)]
     const a = R() * Math.PI * 2, r = 0.3 + Math.pow(R(), 1.6) * 44
     const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r
+    if (isInsideFlowerDistrict(x, z, 0.8)) continue
     const dp = distToPathFast(x, z)
     if (dp < 0.5) continue
     // species drifts: poppies and cosmos each grow in their own soft patches
@@ -106,6 +108,7 @@ function plantGarden(q) {
     const p = pts[Math.floor(R() * pts.length)]
     const a = R() * Math.PI * 2, r = 0.3 + Math.pow(R(), 1.35) * 26
     const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r
+    if (isInsideFlowerDistrict(x, z, 0.8)) continue
     const dp = distToPathFast(x, z)
     if (dp < 0.4) continue
     const fp = noise2(x * 0.085 + 11.3, z * 0.085 - 4.1), fc = noise2(x * 0.085 - 27.7, z * 0.085 + 19.2)
