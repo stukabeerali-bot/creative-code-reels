@@ -52,6 +52,7 @@ function Clock() {
     tod.uNight.value = THREE.MathUtils.damp(tod.uNight.value, targetNight, 2.0, dt)
     SUN.copy(DAY_SUN).lerp(SUNSET_SUN, tod.uDusk.value).lerp(MOON_DIR, tod.uNight.value).normalize()
     FOG.color.copy(DAY_FOG).lerp(SUNSET_FOG, tod.uDusk.value).lerp(NIGHT_FOG, tod.uNight.value)
+    if (CAPTURE_MODE) window.__GARDEN_ATMOSPHERE_DEBUG__ = { mode, dusk: tod.uDusk.value, night: tod.uNight.value }
   }, -10)
   return null
 }
@@ -79,6 +80,7 @@ function Sun({ mapSize }) {
   )
 }
 
+const CAPTURE_MODE = new URLSearchParams(window.location.search).get('capture') === '1'
 const FX = new URLSearchParams(window.location.search).get('fx') === '1' // Post-processing is opt-in; the default stays crisp and light.
 
 export default function World({ quality = 'high' }) {
