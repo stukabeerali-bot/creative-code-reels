@@ -26,6 +26,19 @@ test('exactly six separately named flower fields are configured', () => {
   }
 })
 
+test('the shared field row-count helper is imported wherever it is used', async () => {
+  const [layout, beds, districts] = await Promise.all([
+    readFile(new URL('../src/flowers/layout.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/garden/GardenDistricts.jsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/garden/districts.js', import.meta.url), 'utf8'),
+  ])
+  assert.match(districts, /export function fieldRowCount\(/)
+  assert.match(layout, /import \{[^}]*fieldRowCount[^}]*\} from '\.\.\/garden\/districts\.js'/)
+  assert.match(beds, /import \{[^}]*fieldRowCount[^}]*\} from '\.\/districts'/)
+  assert.match(layout, /fieldRowCount\(district, density\)/)
+  assert.match(beds, /fieldRowCount\(district, density\)/)
+})
+
 test('flower instances and soil furrows use the same row count at each device quality', () => {
   for (const density of [0.42, 0.68, 1]) {
     for (const field of GARDEN_DISTRICTS) {
