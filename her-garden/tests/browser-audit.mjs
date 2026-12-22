@@ -75,11 +75,11 @@ try {
       } : null,
     }
   })
-  await desktop.screenshot({ path: `${resultDir}/desktop-startup.png` })
   await writeFile(`${resultDir}/desktop-startup-diagnostics.json`, JSON.stringify({
     ...desktopStartup,
     browserErrors: failures.slice(),
   }, null, 2))
+  await desktop.screenshot({ path: `${resultDir}/desktop-startup.png`, timeout: 45000, animations: 'disabled' })
   assert.ok(desktopStartup.hasUI, `Desktop React UI did not mount. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(desktopStartup.canvas?.webgl, `Desktop WebGL did not initialise. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(desktopStartup.hintText.length > 0, `Garden start controls never appeared. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
@@ -141,11 +141,11 @@ try {
       } : null,
     }
   })
-  await mobile.screenshot({ path: `${resultDir}/mobile-startup.png` })
   await writeFile(`${resultDir}/mobile-startup-diagnostics.json`, JSON.stringify({
     ...mobileStartup,
     browserErrors: failures.slice(),
   }, null, 2))
+  await mobile.screenshot({ path: `${resultDir}/mobile-startup.png`, timeout: 45000, animations: 'disabled' })
   assert.ok(mobileStartup.hasUI, `Mobile React UI did not mount. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(mobileStartup.canvas?.webgl, `Mobile WebGL did not initialise. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(mobileStartup.hintText.length > 0, `Mobile garden start controls never appeared. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
