@@ -118,7 +118,7 @@ export default function Overlay() {
       <header className="bar">
         <span className="brand">
           Where flowers dream
-          <small>Six little gardens · one lovely place to wander</small>
+          <small>Five little gardens · one lovely place to wander</small>
         </span>
         <nav>
           <button className="pill header-button" onClick={toggleSound} aria-pressed={sound} title="Nature sounds" aria-label={sound ? 'Turn sound off' : 'Turn sound on'}>
