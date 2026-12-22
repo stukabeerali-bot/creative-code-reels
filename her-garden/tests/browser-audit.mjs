@@ -151,8 +151,13 @@ try {
   const desktopWalkFrame = await saveCanvasFrame(desktop, `${resultDir}/desktop-walk.png`)
   await assertNoOverlap(desktop, '.bar .brand', '.bar nav', 'desktop header')
 
-  // The five in-world arrows must be clickable and teleport to a named garden.
+  // Move onto the Pink Rose board, verify its hover target, then activate it.
+  await desktop.mouse.move(720, 334)
+  await desktop.waitForTimeout(250)
+  const signCursor = await desktop.evaluate(() => document.body.style.cursor)
+  assert.equal(signCursor, 'pointer', `The signboard is not receiving pointer hover at the expected screen location (cursor: ${signCursor || 'default'})`)
   await desktop.mouse.click(720, 334)
+  await desktop.waitForFunction(() => window.__GARDEN_SIGN_CLICK__ === 'pinkRose', { timeout: 5000 })
   await desktop.waitForSelector('.garden-arrival', { timeout: 10000 })
   const arrival = await desktop.locator('.garden-arrival').innerText()
   assert.match(arrival, /Now exploring/)
