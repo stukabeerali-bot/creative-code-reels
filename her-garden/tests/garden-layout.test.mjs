@@ -10,11 +10,11 @@ import {
   isInsideFlowerDistrict,
 } from '../src/garden/districts.js'
 
-test('exactly five separately named flower fields are configured', () => {
-  assert.equal(GARDEN_DISTRICTS.length, 5)
+test('exactly six separately named flower fields are configured', () => {
+  assert.equal(GARDEN_DISTRICTS.length, 6)
   assert.deepEqual(
     GARDEN_DISTRICTS.map((field) => field.key).sort(),
-    ['blackRose', 'pinkRose', 'pinkTulip', 'redRose', 'whiteTulip'].sort(),
+    ['blackRose', 'pinkRose', 'pinkTulip', 'redRose', 'whiteRose', 'whiteTulip'].sort(),
   )
   for (const field of GARDEN_DISTRICTS) {
     assert.ok(SPECIES[field.key], `Missing flower species for ${field.key}`)
@@ -83,11 +83,36 @@ test('the signboards are clickable and trigger a camera teleport', async () => {
   assert.match(store, /teleportTarget: null/)
 })
 
-test('background flower systems explicitly exclude the five dedicated parcels', async () => {
+test('background flower systems explicitly exclude the six dedicated parcels', async () => {
   const [landscape, photos] = await Promise.all([
     readFile(new URL('../src/world/Landscape.jsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/garden/PhotoFlowers.jsx', import.meta.url), 'utf8'),
   ])
   assert.ok((landscape.match(/isInsideFlowerDistrict\(/g) || []).length >= 3)
   assert.ok((photos.match(/isInsideFlowerDistrict\(/g) || []).length >= 2)
+})
+
+
+test('planting rows and soil furrows share the same sweeping curve', async () => {
+  const [layout, beds, districts] = await Promise.all([
+    readFile(new URL('../src/flowers/layout.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/garden/GardenDistricts.jsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/garden/districts.js', import.meta.url), 'utf8'),
+  ])
+  assert.match(layout, /curvedRowOffset\(u, row, district\.rowAmplitude\)/)
+  assert.match(beds, /curvedRowOffset\(u, boundary/)
+  assert.match(districts, /function curvedRowOffset/)
+  assert.match(beds, /const levels = \[5\.2, 4\.35, 3\.5, 2\.65, 1\.8, 0\.95\]/)
+})
+
+test('Dutch countryside backdrop is mounted in the normal garden scene', async () => {
+  const [world, backdrop] = await Promise.all([
+    readFile(new URL('../src/World.jsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/world/DutchBackdrop.jsx', import.meta.url), 'utf8'),
+  ])
+  assert.match(world, /import DutchBackdrop from '\.\/world\/DutchBackdrop'/)
+  assert.match(world, /<DutchBackdrop \/>/)
+  assert.match(backdrop, /function Windmill/)
+  assert.match(backdrop, /function DutchHouse/)
+  assert.match(backdrop, /function DistantTreeLine/)
 })
