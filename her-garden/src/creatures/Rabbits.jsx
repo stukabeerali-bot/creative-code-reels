@@ -189,7 +189,7 @@ function Rabbit({ seed, t0 }) {
   const S = (props) => <mesh castShadow {...props}><sphereGeometry args={[1, 16, 12]} /></mesh>
 
   return (
-    <group ref={ref('root')} scale={st.scale} onClick={(e) => { e.stopPropagation(); useValley.getState().set({ selectedRabbit: seed, rabbitAction: null }) }}>
+    <group ref={ref('root')} scale={st.scale} onClick={(e) => { e.stopPropagation(); useValley.getState().set({ selectedRabbit: seed, rabbitAction: null, focus: null }) }}>
       <group ref={ref('carrot')} position={[0, 0.18, 0.28]} rotation={[Math.PI / 2, 0, 0]} visible={false}>
         <mesh material={M.carrot} castShadow>
           <coneGeometry args={[0.055, 0.24, 9]} />
