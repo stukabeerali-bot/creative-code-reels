@@ -12,6 +12,10 @@ on:
       - ".github/workflows/build-garden.yml"
   workflow_dispatch:
 
+concurrency:
+  group: enchanted-garden-validation
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
