@@ -44,6 +44,11 @@ export const GARDEN_DISTRICTS = [
   },
 ]
 
+export function fieldRowCount(district, density = 1) {
+  const detailFactor = 0.65 + density * 0.35
+  return Math.max(24, Math.round(district.rows * detailFactor))
+}
+
 export function districtEntrance(district) {
   const halfWidth = district.width * 0.5
   return {
