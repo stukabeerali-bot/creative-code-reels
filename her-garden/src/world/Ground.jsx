@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { rng } from './terrain'
-import { GARDENS, PLAZA_R, U0, U1, PATH_HALF, halfWidth, rowOffsets, toWorld } from './layout'
+import { GARDENS, PLAZA_R, U0, U1, PATH_HALF, halfWidth, rowOffsets, toWorld, FIELD_ROWS, BLOOMS, MILL } from './layout'
 
 const EXTENT = 58 // the detailed ground covers [-EXTENT, EXTENT] metres
 
@@ -62,6 +62,7 @@ function estateTexture(size) {
     line(mid, PATH_HALF * 2, '#8f7a58')
     line(mid, PATH_HALF * 2 - 0.3, '#cdb891')
   }
+  line([[0, -9.4], [0, -55]], 1.3, '#cdb891')            // the way to the windmill
   // ring path and plaza
   const disc = (r, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(...P(0, 0), r * k, 0, Math.PI * 2); g.fill() }
   disc(9.6, '#8f7a58'); disc(9.4, '#cdb891'); disc(8.1, '#6c9a3c')
@@ -109,14 +110,42 @@ function countryTexture(size = 2048, half = 420) {
   return texture(c)
 }
 
+/** the windmill fields: a soil row in each flower's colour, and a path up to the windmill */
+const FIELD_BOX = { w: 40, z0: -52, z1: -104 }
+function fieldTexture() {
+  const k = 24, { w, z0, z1 } = FIELD_BOX
+  const c = document.createElement('canvas')
+  c.width = w * k; c.height = (z0 - z1) * k
+  const g = c.getContext('2d'), R = rng(8)
+  const rect = (x, z, wide, deep, fill) => { g.fillStyle = fill; g.fillRect((x - wide / 2 + w / 2) * k, (z - z1 - deep / 2) * k, wide * k, deep * k) }
+  g.fillStyle = '#6a9a3e'
+  g.fillRect(0, 0, c.width, c.height)
+  for (const row of FIELD_ROWS) {
+    rect(row.x, -76.5, 1.15, 42, '#35251a')
+    g.globalAlpha = 0.45
+    rect(row.x, -76.5, 0.55, 41, BLOOMS[row.bloom].color)
+    g.globalAlpha = 1
+  }
+  rect(0, -67, 2.6, 30, '#cdb891')
+  g.fillStyle = '#cdb891'
+  g.beginPath(); g.arc((w / 2) * k, (MILL.z - z1) * k, 5.4 * k, 0, Math.PI * 2); g.fill()
+  speckle(g, R, c.height, 9000, ['rgba(0,0,0,.14)', 'rgba(255,240,210,.14)'], 0.5, 1.5)
+  return texture(c)
+}
+
 export function Ground({ size }) {
   const estate = useMemo(() => estateTexture(size), [size])
   const country = useMemo(() => countryTexture(), [])
+  const field = useMemo(fieldTexture, [])
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position-y={-0.03}>
         <planeGeometry args={[840, 840]} />
         <meshLambertMaterial map={country} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, (FIELD_BOX.z0 + FIELD_BOX.z1) / 2]}>
+        <planeGeometry args={[FIELD_BOX.w, FIELD_BOX.z0 - FIELD_BOX.z1]} />
+        <meshLambertMaterial map={field} polygonOffset polygonOffsetFactor={-2} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2}>
         <planeGeometry args={[EXTENT * 2, EXTENT * 2]} />

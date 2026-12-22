@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { rng } from './terrain'
 import { windUniforms, windGLSL } from '../shaders/wind'
 import { tod } from '../night/tod'
-import { bedAt, PLAZA_R } from './layout'
+import { bedAt, inField, PLAZA_R } from './layout'
 
 /** short, soft grass on the lawns only: never on soil, paths or paving */
 export default function Grass({ count }) {
@@ -19,7 +19,7 @@ export default function Grass({ count }) {
       const x = Math.cos(a) * r, z = Math.sin(a) * r
       if (r > 8.2 && r < 9.7) continue                       // ring path
       const bed = bedAt(x, z)
-      if (bed) continue
+      if (bed || inField(x, z) || (z < -9 && Math.abs(x) < 0.8)) continue
       if (r < 13 && Math.abs(((Math.atan2(x, -z) * 180) / Math.PI + 360 + 30) % 60 - 30) * (Math.PI / 180) * r < 1.4) continue // entrance paths
       off.set([x, z, R() * Math.PI, R()], n * 4)
       shp.set([0.07 + R() * 0.13, 0.025 + R() * 0.02, R()], n * 3)

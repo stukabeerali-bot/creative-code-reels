@@ -5,7 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGarden, live, input } from '../store'
 import { windUniforms } from '../shaders/wind'
-import { GARDENS, HOME_VIEW, WORLD_R, gardenView, bedAt } from '../world/layout'
+import { GARDENS, BLOOMS, FIELD, FIELD_VIEW, HOME_VIEW, gardenView, bedAt, inField, clampWalk } from '../world/layout'
 import { chime } from '../audio/ambience'
 import { params } from '../config'
 
@@ -16,6 +16,7 @@ const RABBIT_NAMES = ['Clover', 'Biscuit', 'Poppy', 'Mochi', 'Hazel', 'Pip']
 
 function viewOf(to, portrait) {
   if (to === 'signpost') return { ...HOME_VIEW, z: portrait ? 6.5 : HOME_VIEW.z }
+  if (to === FIELD.id) return { ...FIELD_VIEW }
   return gardenView(GARDENS.find((g) => g.id === to))
 }
 function walkQuat(yaw, pitch, out) {
@@ -115,6 +116,7 @@ export default function Controller() {
         if (!p) return
         const bed = bedAt(p.x, p.z)
         if (bed) st.travel(GARDENS[bed.index].id)
+        else if (inField(p.x, p.z)) st.travel(FIELD.id)
         else if (Math.hypot(p.x, p.z) < 10) st.travel('signpost')
         return
       }
@@ -130,7 +132,7 @@ export default function Controller() {
         st.set({ card: { kind: 'rabbit', title: RABBIT_NAMES[i % RABBIT_NAMES.length], text: RABBIT_LINES[Math.floor(Math.random() * RABBIT_LINES.length)] }, menu: false })
         return
       }
-      const f = hit.f, g = GARDENS[f.g]
+      const f = hit.f, g = BLOOMS[f.g]
       live.hit?.(f)
       live.burst?.(tmp.v.set(f.x, f.h * 0.8, f.z), g.color, true)
       chime('flower')
@@ -173,7 +175,7 @@ export default function Controller() {
         } else {                                     // pan
           const k = (m.dist / size.height) * 1.1, c = Math.cos(m.az), sn = Math.sin(m.az)
           m.x = clamp(m.x - (dx * c - dy * sn) * k, -45, 45)
-          m.z = clamp(m.z - (dx * sn + dy * c) * k, -45, 45)
+          m.z = clamp(m.z - (dx * sn + dy * c) * k, -90, 45)
         }
       } else if (p.moved > 4 && st.mode === 'walk') {
         leave()
@@ -231,25 +233,25 @@ export default function Controller() {
       const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw)
       let x = s.x + (sy * forward + cy * side * speed * 0.8) * dt
       let z = s.z + (-cy * forward + sy * side * speed * 0.8) * dt
+      ;[x, z] = clampWalk(x, z)
       const r = Math.hypot(x, z)
-      if (r > WORLD_R) { x *= WORLD_R / r; z *= WORLD_R / r }
-      if (r < 0.8 && r > 1e-4) { x *= 0.8 / r; z *= 0.8 / r }   // don't walk through the signpost
       const moved = Math.abs(x - s.x) + Math.abs(z - s.z) > 1e-4
       s.x = x; s.z = z
       // announce a place when the visitor walks into it
       const bed = bedAt(x, z)
-      const place = r < 9 ? 'signpost' : bed ? GARDENS[bed.index].id : null
+      const here = inField(x, z) ? FIELD : bed ? GARDENS[bed.index] : null
+      const place = r < 9 ? 'signpost' : here ? here.id : null
       if (place !== st.place) st.set({ place })
       if (moved && place && place !== s.last) {
         s.last = place
-        if (place !== 'signpost') st.announce(GARDENS[bed.index].name, GARDENS[bed.index].meaning)
+        if (place !== 'signpost') st.announce(here.name, here.meaning)
       }
     } else if (st.mode === 'aerial') {
       const m = s.map, pan = m.dist * 0.6 * dt, c = Math.cos(m.az), sn = Math.sin(m.az)
       const f2 = clamp(axis('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown') - input.y, -1, 1)
       const r2 = clamp(axis('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft') + input.x, -1, 1)
       m.x = clamp(m.x + (sn * f2 + c * r2) * pan, -45, 45)
-      m.z = clamp(m.z + (-c * f2 + sn * r2) * pan, -45, 45)
+      m.z = clamp(m.z + (-c * f2 + sn * r2) * pan, -90, 45)
       m.az += clamp((k.has('KeyE') ? 1 : 0) - (k.has('KeyQ') ? 1 : 0) + input.turn, -1, 1) * dt * 1.4
       m.dist = clamp(m.dist * Math.exp(input.zoom * dt * 1.2), 18, 140)
     }
@@ -267,7 +269,7 @@ export default function Controller() {
       if (tr.t >= 1) {
         s.travel = null
         if (st.mode === 'travel') {
-          const g = GARDENS.find((x) => x.id === tr.arrive)
+          const g = [...GARDENS, FIELD].find((x) => x.id === tr.arrive)
           st.set({ mode: 'walk', place: tr.arrive || 'signpost' })
           if (g) st.announce(g.name, g.meaning)
           else if (tr.arrive) st.announce('Central signpost', 'Choose your next garden')

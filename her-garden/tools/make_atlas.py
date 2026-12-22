@@ -64,6 +64,15 @@ WHITE_N = [(110, 130, 180), (186, 204, 240), (230, 240, 255), (255, 255, 255)]
 BLACK_N = [(10, 2, 20), (34, 10, 56), (78, 30, 112), (150, 90, 210)]
 PINK_N = [(160, 30, 100), (240, 80, 160), (255, 150, 205), (255, 228, 242)]
 
+YELLOW = [(168, 104, 0), (236, 176, 10), (255, 211, 50), (255, 240, 160)]
+PURPLE = [(52, 14, 78), (110, 44, 144), (158, 84, 190), (212, 164, 232)]
+ORANGE = [(150, 48, 4), (226, 92, 20), (250, 134, 44), (255, 196, 128)]
+RED = [(92, 4, 12), (176, 16, 36), (222, 40, 56), (255, 128, 128)]
+YELLOW_N = [(110, 62, 0), (228, 150, 0), (255, 188, 10), (255, 222, 80)]
+PURPLE_N = [(40, 6, 90), (116, 50, 190), (174, 110, 240), (228, 200, 255)]
+ORANGE_N = [(120, 24, 0), (236, 76, 0), (255, 118, 20), (255, 182, 110)]
+RED_N = [(110, 0, 20), (220, 24, 50), (255, 80, 90), (255, 180, 180)]
+
 rose, rose_n = cut('rose', 'day'), cut('rose', 'night')
 tulip, tulip_n = cut('tulip', 'day'), cut('tulip', 'night')
 cells = [  # order must match ATLAS in src/world/layout.js
@@ -74,8 +83,9 @@ cells = [  # order must match ATLAS in src/world/layout.js
     recolour(tulip, WHITE), recolour(tulip_n, WHITE_N),
     recolour(tulip, PINK), recolour(tulip_n, PINK_N),
     cut('leaves', 'day'), cut('leaves', 'night'),
+    *[recolour(a, s) for pair in ((YELLOW, YELLOW_N), (PURPLE, PURPLE_N), (ORANGE, ORANGE_N), (RED, RED_N)) for a, s in zip((tulip, tulip_n), pair)],
 ]
-atlas = Image.new('RGBA', (CELL * 4, CELL * 4), (0, 0, 0, 0))
+atlas = Image.new('RGBA', (CELL * 4, CELL * 6), (0, 0, 0, 0))
 for i, c in enumerate(cells):
     atlas.paste(finish(c), ((i % 4) * CELL, (i // 4) * CELL))
 atlas.save('public/dutch/atlas.webp', quality=92, method=6, exact=True)

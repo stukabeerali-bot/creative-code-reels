@@ -1,12 +1,13 @@
 // Windmills, farmhouses, barns, trees, hedges and garden gates.
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { rng } from './terrain'
 import { windUniforms } from '../shaders/wind'
 import { tod } from '../night/tod'
-import { GARDENS, U0, U1, halfWidth, toWorld, dirOf } from './layout'
+import { GARDENS, FIELD, MILL, U0, U1, halfWidth, toWorld, dirOf } from './layout'
 import { textPlane } from './text'
+import { live, useGarden } from '../store'
 
 const std = (color, extra) => new THREE.MeshLambertMaterial({ color, ...extra })
 const M = {
@@ -90,6 +91,7 @@ function Trees() {
     for (let i = 0; i < 260; i++) {
       const a = R() * Math.PI * 2, r = 57 + Math.pow(R(), 1.4) * 150
       const x = Math.cos(a) * r, z = Math.sin(a) * r
+      if (Math.hypot(x, z + 76) < 34) continue            // keep the windmill fields open
       const poplar = R() < 0.25, h = 2 + R() * 2.2, w = poplar ? 0.9 + R() * 0.3 : 1.6 + R() * 1.3
       trunks.push({ p: [x, h / 2, z], s: [0.28, h, 0.28] })
       const c = greens[Math.floor(R() * greens.length)]
@@ -156,19 +158,41 @@ function Gates({ onPick }) {
   ))
 }
 
+/** the windmill you can visit: tap it from anywhere to travel to its flower fields */
+function FieldWindmill() {
+  const group = useRef()
+  const sign = useMemo(() => textPlane(FIELD.name, 3.1, 0.44), [])
+  useEffect(() => {
+    const target = { object: group.current, onPick: () => useGarden.getState().travel(FIELD.id) }
+    live.targets.add(target)
+    return () => live.targets.delete(target)
+  }, [])
+  return (
+    <>
+      <group ref={group}><Windmill position={[MILL.x, 0, MILL.z]} yaw={0} speed={0.5} body={M.white} /></group>
+      <group position={[0, 0, -55.6]}>
+        {[-1.75, 1.75].map((x) => <Box key={x} m={M.darkWood} p={[x, 1.6, 0]} s={[0.16, 3.2, 0.16]} />)}
+        <Box m={M.wood} p={[0, 3.05, 0]} s={[3.66, 0.55, 0.1]} />
+        <mesh geometry={sign.geometry} material={sign.material} position={[0, 3.05, 0.056]} />
+      </group>
+    </>
+  )
+}
+
 export default function Countryside() {
   // windows light up after dark
   useFrame(() => M.glass.color.set('#34465a').lerp(WARM, tod.uNight.value))
   const at = (deg, r) => { const [x, z] = dirOf(deg); return [x * r, 0, z * r] }
   const face = (p) => Math.atan2(-p[0], -p[2])
-  const mills = [[0, 68, M.brick], [62, 84, M.white], [122, 96, M.green], [185, 72, M.white], [240, 90, M.brick], [300, 76, M.green]]
-  const houses = [[12, 92, M.cream, M.red, 1], [348, 88, M.brick, M.slate, 1], [55, 66, M.white, M.red, 0.9], [70, 70, M.brick, M.thatch, 1.2, true],
+  const mills = [[62, 84, M.white], [122, 96, M.green], [185, 72, M.white], [240, 90, M.brick], [300, 76, M.green]]
+  const houses = [[22, 104, M.cream, M.red, 1], [338, 102, M.brick, M.slate, 1], [55, 66, M.white, M.red, 0.9], [70, 70, M.brick, M.thatch, 1.2, true],
     [115, 70, M.cream, M.slate, 1], [178, 96, M.brick, M.red, 1.1], [228, 64, M.white, M.thatch, 1], [252, 68, M.red, M.slate, 1.2, true],
     [292, 98, M.cream, M.red, 1], [315, 66, M.blue, M.red, 0.9]]
   return (
     <group>
       {mills.map(([deg, r, body], i) => { const p = at(deg, r); return <Windmill key={i} position={p} yaw={face(p) + (i % 2 ? 0.35 : -0.3)} speed={0.45 + (i % 3) * 0.12} body={body} /> })}
       {houses.map(([deg, r, wall, roof, size, barn], i) => { const p = at(deg, r); return <House key={i} position={p} yaw={face(p) + (i % 3 - 1) * 0.4} wall={wall} roof={roof} size={size} barn={barn} /> })}
+      <FieldWindmill />
       <Trees />
       <Hedges />
       <Gates />

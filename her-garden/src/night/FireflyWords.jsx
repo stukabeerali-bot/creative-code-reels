@@ -17,11 +17,11 @@ export default function FireflyWords({ text = MESSAGE }) {
     const points = new THREE.Points(geo, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
       uniforms: {
-        uProgress: { value: 0 }, uTime: { value: 0 }, uAlpha: { value: 0 }, uScale: { value: 1 }, uPx: { value: Math.min(window.devicePixelRatio, 2) },
+        uProgress: { value: 0 }, uTime: { value: 0 }, uAlpha: { value: 0 }, uScale: { value: 1 }, uDot: { value: 1 }, uPx: { value: Math.min(window.devicePixelRatio, 2) },
         uAnchor: { value: new THREE.Vector3() }, uR: { value: new THREE.Vector3(1, 0, 0) }, uU: { value: new THREE.Vector3(0, 1, 0) },
       },
       vertexShader: /* glsl */ `
-        uniform float uProgress, uTime, uAlpha, uScale, uPx; uniform vec3 uAnchor, uR, uU;
+        uniform float uProgress, uTime, uAlpha, uScale, uPx, uDot; uniform vec3 uAnchor, uR, uU;
         attribute vec3 aFrom; attribute vec4 aTo;   // aTo: x, y, heart?, delay
         varying float vA, vHeart;
         void main(){
@@ -33,13 +33,13 @@ export default function FireflyWords({ text = MESSAGE }) {
           vec4 mv = viewMatrix * vec4(mix(from, to, g) + curl, 1.0);
           vHeart = aTo.z;
           vA = uAlpha * (0.45 + 0.55 * g) * (0.82 + 0.18 * sin(uTime * 4.0 + s * 30.0));
-          gl_PointSize = (3.6 + s * 1.6) * uPx * max(uScale, 0.6);
+          gl_PointSize = (2.6 + s * 1.2) * uPx * uDot;
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */ `varying float vA, vHeart;
         void main(){
           float d = length(gl_PointCoord - 0.5), core = smoothstep(0.5, 0.0, d); core *= core;
-          gl_FragColor = vec4(mix(vec3(1.0, 0.82, 0.45), vec3(1.0, 0.45, 0.62), vHeart) * core * vA * 5.0, 1.0);
+          gl_FragColor = vec4(mix(vec3(1.0, 0.82, 0.45), vec3(1.0, 0.45, 0.62), vHeart) * core * vA * 1.9, 1.0);
         }`,
     }))
     points.frustumCulled = false
@@ -84,7 +84,7 @@ export default function FireflyWords({ text = MESSAGE }) {
   }, [geo, text])
 
   const tmp = useMemo(() => ({ fwd: new THREE.Vector3(), want: new THREE.Vector3(), fresh: true }), [])
-  useFrame(({ camera }, dt) => {
+  useFrame(({ camera, size }, dt) => {
     const u = points.material.uniforms
     const mode = useGarden.getState().mode
     const night = tod.uNight.value
@@ -104,8 +104,11 @@ export default function FireflyWords({ text = MESSAGE }) {
     u.uR.value.setFromMatrixColumn(camera.matrixWorld, 0)
     u.uU.value.setFromMatrixColumn(camera.matrixWorld, 1)
     const halfH = Math.tan((camera.fov * Math.PI) / 360) * dist
-    u.uScale.value = Math.min(1, (halfH * camera.aspect * 2 * 0.86) / width.current)
-    tmp.want.copy(camera.position).addScaledVector(tmp.fwd, dist).addScaledVector(u.uU.value, halfH * 0.52)
+    const short = size.height < 500                      // phones held sideways: larger, clearer words
+    u.uScale.value = Math.min(short ? 1.4 : 1, (halfH * camera.aspect * 2 * 0.86) / width.current)
+    // dots are sized from the words' width on screen, so small screens don't pile them into a blob
+    u.uDot.value = THREE.MathUtils.clamp((u.uScale.value * width.current * size.height) / (halfH * 2) / 440, 0.45, 1.1)
+    tmp.want.copy(camera.position).addScaledVector(tmp.fwd, dist).addScaledVector(u.uU.value, halfH * (short ? 0.38 : 0.52))
     if (REEL || tmp.fresh) u.uAnchor.value.copy(tmp.want)
     else u.uAnchor.value.lerp(tmp.want, 1 - Math.exp(-dt * 3))
     tmp.fresh = false

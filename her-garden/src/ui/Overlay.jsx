@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useGarden, input, TIMES } from '../store'
-import { GARDENS } from '../world/layout'
+import { GARDENS, BLOOMS, FIELD } from '../world/layout'
 import { setAmbience, setVolume } from '../audio/ambience'
 import { COARSE } from '../config'
 import Joystick from './Joystick'
@@ -45,7 +45,7 @@ export default function Overlay() {
 
   const toggleSound = () => { setAmbience(!sound); set({ sound: !sound }) }
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
-  const garden = card?.kind === 'flower' ? GARDENS[card.garden] : null
+  const garden = card?.kind === 'flower' ? BLOOMS[card.garden] : null
 
   return (
     <div className={`ui ${card ? 'has-card' : ''} ${menu ? 'has-menu' : ''}`}>
@@ -100,7 +100,7 @@ export default function Overlay() {
 
       {menu && (
         <div className="panel gardens" role="menu">
-          {GARDENS.map((g) => (
+          {[...GARDENS, FIELD].map((g) => (
             <button key={g.id} role="menuitem" className={place === g.id ? 'here' : ''} onClick={() => travel(g.id)}>
               <i style={{ background: g.color }} />{g.name}
             </button>

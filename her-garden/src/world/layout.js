@@ -19,6 +19,50 @@ export const GARDENS = [
     facts: ['White roses are a classic wedding flower.', 'White petals show up beautifully at dusk and in moonlight.', 'Some roses can live and bloom for many decades.'] },
 ]
 
+// The windmill flower fields: a seventh place to visit, north of the signpost. Stripes of tulips
+// in every colour run up to the windmill. Its blooms come after the six garden flowers.
+export const FIELD = { id: 'windmill', name: 'Windmill Flower Fields', meaning: 'Tulips in every colour', color: '#ffcc29' }
+export const MILL = { x: 0, z: -84 }
+export const FIELD_VIEW = { x: 0, z: -56.8, yaw: 0, pitch: 0.06 }
+const tulipFact = ['A tulip grows from a bulb planted in autumn for a spring bloom.', 'Dutch windmills pumped water off the land so that fields could be farmed.', 'Tulips close at night and open again in the warmth of day.']
+const bloom = (name, cell, color, meaning) => ({ name, kind: 'tulip', cell, color, latin: 'Tulipa', meaning, facts: tulipFact })
+export const BLOOMS = [...GARDENS,
+  bloom('Yellow Tulip', 14, '#ffcc29', 'Sunshine and cheer'), bloom('Purple Tulip', 16, '#8e44ad', 'Royalty'),
+  bloom('Orange Tulip', 18, '#f46036', 'Warmth and energy'), bloom('Red Tulip', 20, '#d7263d', 'A declaration of love'),
+  bloom('Pink Tulip', 10, '#f08db4', 'Affection and good wishes'), bloom('White Tulip', 8, '#f4f1e8', 'Peace and forgiveness')]
+export const FIELD_ROWS = []   // { x, bloom } : rows run towards the windmill, two of each colour
+for (let i = 0; i < 14; i++) for (const side of [1, -1]) FIELD_ROWS.push({ x: side * (2.1 + i * 1.15), bloom: GARDENS.length + (Math.floor(i / 2) % 6) })
+export const FIELD_Z = [-56, -97]
+export const inField = (x, z) => Math.abs(x) <= 19 && z <= -52 && z >= -104
+
+export function plantField(step = 1) {
+  const R = rng(99), flowers = []
+  for (const row of FIELD_ROWS) for (let line = -1; line <= 1; line += 2) {
+    for (let z = FIELD_Z[0] - R() * 0.3; z > FIELD_Z[1]; z -= 0.36 * step * (0.85 + R() * 0.3)) {
+      const x = row.x + line * 0.18 + (R() - 0.5) * 0.12
+      if (Math.hypot(x - MILL.x, z - MILL.z) < 5.6) continue
+      flowers.push({ x, z, h: 0.52 * (0.82 + R() * 0.34), g: row.bloom, roll: (R() - 0.5) * 0.24, flip: R() < 0.5 ? -1 : 1, seed: R() })
+    }
+  }
+  return flowers
+}
+
+/** keeps a visitor on the estate or in the windmill fields, and outside the signpost and windmill */
+export function clampWalk(x, z) {
+  const push = (cx, cz, r, inside) => {
+    const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz)
+    if (d > 1e-4 && (inside ? d > r : d < r)) { x = cx + (dx * r) / d; z = cz + (dz * r) / d }
+  }
+  const field = { z: -76, r: 28 }
+  if (Math.hypot(x, z) > WORLD_R && Math.hypot(x, z - field.z) > field.r) {
+    if (z < -48) push(0, field.z, field.r, true)
+    else push(0, 0, WORLD_R, true)
+  }
+  push(0, 0, 0.8)
+  push(MILL.x, MILL.z, 4.6)
+  return [x, z]
+}
+
 export const PLAZA_R = 6.5
 export const U0 = 11, U1 = 50          // where a garden starts and ends, measured out from the signpost
 export const PATH_HALF = 1.15

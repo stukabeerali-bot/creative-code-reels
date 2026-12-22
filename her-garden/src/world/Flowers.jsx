@@ -5,7 +5,7 @@ import { useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
 import { windUniforms, windGLSL } from '../shaders/wind'
 import { tod } from '../night/tod'
-import { ATLAS, GARDENS, plantGardens, flowerGrid } from './layout'
+import { ATLAS, GARDENS, BLOOMS, plantGardens, plantField, flowerGrid } from './layout'
 import { live } from '../store'
 
 const vert = /* glsl */ `
@@ -15,7 +15,7 @@ const vert = /* glsl */ `
   attribute vec4 aPos;   // x, z, height, seed
   attribute vec3 aLook;  // atlas cell, roll, flip
   varying vec2 vDay, vNightUv; varying float vK, vShade, vDist;
-  vec2 cellUv(float cell, vec2 q) { return (vec2(mod(cell, 4.0), 3.0 - floor(cell / 4.0)) + q) * 0.25; }
+  vec2 cellUv(float cell, vec2 q) { return (vec2(mod(cell, 4.0), 5.0 - floor(cell / 4.0)) + q) * vec2(0.25, 1.0 / 6.0); }
   void main() {
     float h = aPos.z, seed = aPos.w;
     float near = distance(vec2(aPos.x, aPos.y), uHit);
@@ -87,14 +87,15 @@ export default function Flowers({ step, msaa }) {
     tex.colorSpace = THREE.SRGBColorSpace
     tex.anisotropy = 4
     tex.needsUpdate = true
-    const { flowers, leaves } = plantGardens(step)
+    const planted = plantGardens(step), leaves = planted.leaves
+    const flowers = planted.flowers.concat(plantField(step))
     const uniforms = {
       ...windUniforms, uNight: tod.uNight, uLight: tod.uLight, uFog: tod.uFog, uFogRange: tod.uFogRange,
       uHit: { value: new THREE.Vector2(1e5, 1e5) }, uHitTime: { value: -100 },
     }
     return {
       flowers, uniforms,
-      meshes: [layer(leaves, () => ATLAS.leaves, tex, uniforms, msaa), layer(flowers, (f) => GARDENS[f.g].cell, tex, uniforms, msaa)],
+      meshes: [layer(leaves, () => ATLAS.leaves, tex, uniforms, msaa), layer(flowers, (f) => BLOOMS[f.g].cell, tex, uniforms, msaa)],
     }
   }, [tex, step, msaa])
 
@@ -102,7 +103,7 @@ export default function Flowers({ step, msaa }) {
     live.pickFlower = flowerGrid(flowers)
     live.hit = (f) => { uniforms.uHit.value.set(f.x, f.z); uniforms.uHitTime.value = windUniforms.uTime.value }
     // butterflies rest on flowers beside the paths
-    live.flowerHeads = flowers.filter((f, i) => i % 17 === 0 && Math.hypot(f.x, f.z) < 26).map((f) => ({ x: f.x, y: f.h * 0.8, z: f.z, s: 0.5, type: GARDENS[f.g].kind }))
+    live.flowerHeads = flowers.filter((f, i) => i % 17 === 0 && Math.hypot(f.x, f.z) < 26).map((f) => ({ x: f.x, y: f.h * 0.8, z: f.z, s: 0.5, type: BLOOMS[f.g].kind }))
     live.counts = GARDENS.map((_, i) => flowers.filter((f) => f.g === i).length)
     return () => { live.flowerHeads = []; live.pickFlower = null }
   }, [flowers, uniforms])
