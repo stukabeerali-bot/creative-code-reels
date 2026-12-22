@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 
-// Shared state for the garden UI and 3D scene.
 export const useValley = create((set) => ({
   started: false,
   scrolled: 0,
@@ -8,6 +7,10 @@ export const useValley = create((set) => ({
   sound: false,
   viewMode: 'walk',
   movement: { x: 0, y: 0 },
+  mapX: 0,
+  mapZ: -24,
+  mapHeight: typeof window !== 'undefined' && window.innerWidth < window.innerHeight ? 215 : 165,
+  mapRotation: 0,
   selectedRabbit: null,
   rabbitAction: null,
   rabbitActionId: 0,
