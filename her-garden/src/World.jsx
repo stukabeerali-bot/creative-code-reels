@@ -58,6 +58,15 @@ function Clock() {
 }
 
 const SUNSET_C = new THREE.Color('#ff7a4a'), MOON_C = new THREE.Color('#bcd0ff')
+
+function AmbientLight() {
+  const light = useRef()
+  useFrame(() => {
+    if (light.current) light.current.intensity = 1 - 0.3 * tod.uDusk.value - 0.58 * tod.uNight.value
+  })
+  return <hemisphereLight ref={light} args={['#dcecff', '#537b42', 1.0]} />
+}
+
 /** warm sun whose shadow frustum follows the camera (rabbits and butterflies cast soft shadows) */
 function Sun({ mapSize }) {
   const light = useRef()
@@ -68,7 +77,7 @@ function Sun({ mapSize }) {
     l.position.copy(l.target.position).addScaledVector(SUN, 40)
     l.target.updateMatrixWorld()
     const n = tod.uNight.value, d = tod.uDusk.value
-    l.intensity = 2.05 * (1 - 0.35 * d) * (1 - 0.25 * n)
+    l.intensity = 2.05 * (1 - 0.35 * d) * (1 - 0.78 * n)
     l.color.set('#fff0d9').lerp(SUNSET_C, d).lerp(MOON_C, n)
   })
   return (
@@ -94,7 +103,7 @@ export default function World({ quality = 'high' }) {
       <Clock />
       <SpriteScale />
       <fog attach="fog" args={[FOG.color, fogNear, fogFar]} />
-      <hemisphereLight args={['#dcecff', '#537b42', 1.0]} />
+      <AmbientLight />
       <Sun mapSize={q.shadows} />
       <Sky />
       <Clouds />
