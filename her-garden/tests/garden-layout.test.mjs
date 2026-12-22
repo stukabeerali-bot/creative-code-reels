@@ -103,7 +103,8 @@ test('planting rows and soil furrows share the same sweeping curve', async () =>
   assert.match(layout, /curvedRowOffset\(u, row, district\.rowAmplitude\)/)
   assert.match(beds, /curvedRowOffset\(u, boundary/)
   assert.match(districts, /function curvedRowOffset/)
-  assert.match(beds, /const levels = \[5\.2, 4\.35, 3\.5, 2\.65, 1\.8, 0\.95\]/)
+  assert.match(beds, /const SIGNBOARD_LEVELS = \[5\.2, 4\.35, 3\.5, 2\.65, 1\.8, 0\.95\]/)
+  assert.match(beds, /const levels = SIGNBOARD_LEVELS/)
 })
 
 test('Dutch countryside backdrop is mounted in the normal garden scene', async () => {
