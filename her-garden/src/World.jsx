@@ -15,12 +15,20 @@ import { live, useValley } from './store'
 import { REEL, reel, tod } from './night/tod'
 import { NightGrade } from './night/NightGrade'
 import Fireflies from './night/Fireflies'
+import FireflyMessage from './night/FireflyMessage'
 import NightFlowers from './night/NightFlowers'
 import FireflyHearts from './night/FireflyHearts'
 import DayNightFlowers from './night/DayNightFlowers'
 import RealGrass from './night/RealGrass'
 import { ReelDriver, ReelCamera, updateOverlay } from './night/Reel'
 import * as THREE from 'three'
+
+const DAY_SUN = SUN.clone()
+const SUNSET_SUN = new THREE.Vector3(-0.56, -0.05, -0.83).normalize()
+const MOON_DIR = new THREE.Vector3(0.42, 0.3, -0.86).normalize()
+const DAY_FOG = FOG.color.clone()
+const SUNSET_FOG = new THREE.Color('#e0957f')
+const NIGHT_FOG = new THREE.Color('#7a7f96')
 
 const QUALITY = {
   low: { flowers: 0.42, grass: 1200, sprites: 3000, leaves: 1200, butterflies: 3, shadows: 512, nightFlowers: 80, fireflies: 160, pollen: 150, petals: 18 },
@@ -29,10 +37,21 @@ const QUALITY = {
 }
 
 function Clock() {
-  useFrame((_, dt) => {
-    live.time = REEL ? 40 + reel.t : live.time + Math.min(dt, 0.05)   // reel mode: time comes from the frame number
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05)
+    live.time = REEL ? 40 + reel.t : live.time + dt
     windUniforms.uTime.value = live.time
-    if (REEL) updateOverlay(reel.t)
+    if (REEL) {
+      updateOverlay(reel.t)
+      return
+    }
+    const mode = useValley.getState().atmosphereMode
+    const targetDusk = mode === 'day' ? 0 : 1
+    const targetNight = mode === 'night' ? 1 : 0
+    tod.uDusk.value = THREE.MathUtils.damp(tod.uDusk.value, targetDusk, 2.4, dt)
+    tod.uNight.value = THREE.MathUtils.damp(tod.uNight.value, targetNight, 2.0, dt)
+    SUN.copy(DAY_SUN).lerp(SUNSET_SUN, tod.uDusk.value).lerp(MOON_DIR, tod.uNight.value).normalize()
+    FOG.color.copy(DAY_FOG).lerp(SUNSET_FOG, tod.uDusk.value).lerp(NIGHT_FOG, tod.uNight.value)
   }, -10)
   return null
 }
@@ -96,7 +115,8 @@ export default function World({ quality = 'high' }) {
       {REEL && <DayNightFlowers />}
       <Suspense fallback={null}><NightFlowers count={q.nightFlowers} /></Suspense>
       <Fireflies count={q.fireflies} />
-      {REEL && <FireflyHearts />}
+      {!REEL && <FireflyMessage />}
+      {REEL && <FireflyHearts text="for you" />}
       {FX && <EffectComposer multisampling={4}>
         <NightGrade />
         <Bloom mipmapBlur luminanceThreshold={0.94} luminanceSmoothing={0.12} intensity={0.2} radius={0.32} />
