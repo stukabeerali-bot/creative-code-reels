@@ -211,6 +211,12 @@ try {
   const afterLeftMove = await desktop.evaluate(() => window.__GARDEN_CAMERA_DEBUG__?.actor)
   assert.ok(afterLeftMove.x < afterForwardMove.x - 0.2, `A did not move left: before=${JSON.stringify(afterForwardMove)} after=${JSON.stringify(afterLeftMove)}`)
 
+  // Mouse-wheel scrolling should walk forward/backward in the live garden.
+  await desktop.mouse.wheel(0, -120)
+  await desktop.waitForTimeout(450)
+  const afterScrollWalk = await desktop.evaluate(() => window.__GARDEN_CAMERA_DEBUG__?.actor)
+  assert.ok(afterScrollWalk.z < afterLeftMove.z - 0.2, `Scroll-to-walk did not move forward: before=${JSON.stringify(afterLeftMove)} after=${JSON.stringify(afterScrollWalk)}`)
+
   // Check the aerial map toggle AND wait for the renderer's camera state to change.
   await desktop.getByRole('button', { name: 'Open aerial map' }).click()
   await desktop.waitForSelector('.map-controls', { state: 'visible', timeout: 5000 })
