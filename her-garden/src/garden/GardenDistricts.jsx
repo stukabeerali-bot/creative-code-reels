@@ -268,7 +268,7 @@ function makeFurrowGeometry(district, ground, rowCount) {
     for (let j = 0; j <= segments; j++) {
       const u = j / segments
       const zAtBoundary = baseZ
-      const inset = fieldEdgeInset(district, zAtBoundary, -1.55)
+      const inset = fieldEdgeInset(district, zAtBoundary)
       const xStart = -district.width * 0.5 + 1.55 + inset
       const xEnd = district.width * 0.5 - 1.55 - inset
       const xLength = Math.max(0.1, xEnd - xStart)
@@ -322,8 +322,6 @@ function GardenBed({ district, density }) {
   }), [])
 
 
-  const width = district.width
-  const depth = district.depth
   const bankY = ground + 0.015
 
   return (
