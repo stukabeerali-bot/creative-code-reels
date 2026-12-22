@@ -392,6 +392,29 @@ export default function CameraDirector() {
     }
     camera.position.copy(state.position)
     camera.lookAt(state.look)
+
+    // Test-only projection map lets Playwright click the actual rendered board,
+    // instead of relying on a hard-coded screen coordinate.
+    if (CAPTURE_MODE) {
+      camera.updateMatrixWorld()
+      scene.updateMatrixWorld(true)
+      const rect = gl.domElement.getBoundingClientRect()
+      const positions = {}
+      const worldPoint = new THREE.Vector3()
+      const projected = new THREE.Vector3()
+      scene.traverse((object) => {
+        const key = object.userData?.gardenKey
+        if (!key || positions[key] || !object.geometry) return
+        object.getWorldPosition(worldPoint)
+        projected.copy(worldPoint).project(camera)
+        if (projected.z < -1 || projected.z > 1) return
+        positions[key] = {
+          x: (projected.x + 1) * 0.5 * rect.width,
+          y: (1 - projected.y) * 0.5 * rect.height,
+        }
+      })
+      window.__GARDEN_SIGN_POSITIONS__ = positions
+    }
   })
 
   return null
