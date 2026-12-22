@@ -1,21 +1,27 @@
 import { create } from 'zustand'
 
-// tiny shared state for UI <-> 3D. Per-frame values live in refs/uniforms, never here.
+// Shared state for the garden UI and 3D scene.
 export const useValley = create((set) => ({
-  started: false,      // intro flight finished
-  scrolled: 0,         // 0..1 journey progress (coarse, for the UI)
-  focus: null,         // { name, latin, position } while exploring a flower
+  started: false,
+  scrolled: 0,
+  focus: null,
   sound: false,
-  set: (p) => set(p),
+  viewMode: 'walk',
+  movement: { x: 0, y: 0 },
+  selectedRabbit: null,
+  rabbitAction: null,
+  rabbitActionId: 0,
+  set: (patch) => set(patch),
 }))
 
-// per-frame shared values (no React re-renders)
+// Per-frame values stay outside React state to avoid frame-by-frame rerenders.
 export const live = {
   time: 0,
   pointer: { x: 0, y: -100, z: 0, active: 0 },
-  flowerHeads: [],     // [{ x, y, z, type, scale }] — butterflies land on these, clicks pick them
-  headSets: {},        // flowerHeads is the union of these (3D flowers + photo flowers)
+  flowerHeads: [],
+  headSets: {},
 }
+
 export function setHeads(key, list) {
   live.headSets[key] = list
   live.flowerHeads = Object.values(live.headSets).flat()
