@@ -247,7 +247,7 @@ export default function CameraDirector() {
         storedTarget: values.teleportTarget?.gardenKey ?? null,
         selectedGarden: values.selectedGarden,
         motionGarden: state.teleportMotion?.target?.gardenKey ?? null,
-        motionElapsed: state.teleportMotion?.elapsed ?? null,
+        motionElapsed: state.teleportMotion ? (performance.now() - state.teleportMotion.startedAt) / 1000 : null,
         actor: { x: state.x, z: state.z, yaw: state.yaw, viewMode: values.viewMode },
         map: { x: values.mapX, z: values.mapZ, height: values.mapHeight, rotation: values.mapRotation },
         camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
@@ -326,7 +326,7 @@ export default function CameraDirector() {
           ...(window.__GARDEN_CAMERA_DEBUG__ || {}),
           stage: progress >= 1 ? 'motion-complete' : 'motion-running',
           motionProgress: progress,
-          motionElapsed: motion.elapsed,
+          motionElapsed,
           selectedGardenBeforeSet: useValley.getState().selectedGarden,
           camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
         }
