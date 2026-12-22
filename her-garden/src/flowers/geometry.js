@@ -137,7 +137,12 @@ export const SPECIES = {
     build() {
       const h = 0.85, b = new Builder(h), c = top(h, 0.03, 0.03)
       b.tube(stemCurve(h, 0.03, 0.03), 0.014, 0.011, C('#3f7a2a'))
-      for (const [y, a] of [[0.3, 0.4], [0.5, 2.6], [0.66, 4.4]]) b.leaf(V(0.01, y, 0), V(Math.cos(a), 0.45, Math.sin(a)), 0.13, 0.045, C('#2f6e26'), 0.2, 0.25)
+      for (const [y, a] of [[0.24, 0.2], [0.38, 1.9], [0.52, 3.7], [0.66, 5.3]]) {
+        const base = V(0.01, y, 0)
+        const direction = V(Math.cos(a), 0.42, Math.sin(a))
+        b.leaf(base, direction, 0.25, 0.078, C('#32772b'), 0.26, 0.18)
+        b.leaf(base.clone().add(V(0.015, 0.015, 0)), V(-Math.cos(a + 0.75), 0.34, -Math.sin(a + 0.75)), 0.19, 0.066, C('#4a9134'), 0.3, 0.22)
+      }
       for (let i = 0; i < 5; i++) b.petal(c.clone().add(V(0, -0.05, 0)), i * 1.257 + 0.3, -0.25, 0.06, 0.02, C('#3f7a2a'), { cup: 0.2, dark: 0.8, segU: 2, segV: 2 })
       const rings = [
         [5, 1.42, 0.105, 0.086, 0.035, '#fff4ed'],
