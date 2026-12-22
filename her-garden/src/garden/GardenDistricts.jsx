@@ -191,7 +191,7 @@ function makeTrailRibbon() {
   const points = PATH.getSpacedPoints(500)
   const positions = []
   const indices = []
-  const halfWidth = 1.7
+  const halfWidth = 2.65
   points.forEach((point, index) => {
     const tangent = PATH.getTangentAt(index / (points.length - 1)).normalize()
     const sideX = -tangent.z
