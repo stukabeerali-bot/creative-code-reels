@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import { useRef } from 'react'
@@ -80,7 +81,7 @@ export default function World({ quality = 'high' }) {
       <SpriteFlowers count={q.sprites} />
       {/* hand-built 3D species are now a supporting cast; the photo library leads */}
       {!REEL && <Flowers density={q.flowers} />}
-      <PhotoFlowers quality={quality} />
+      <Suspense fallback={null}><PhotoFlowers quality={quality} /></Suspense>
       {!REEL && <Rabbits />}
       {!location.search.includes('nob') && <Butterflies count={q.butterflies} />}
       <Pollen count={q.pollen} />
@@ -88,7 +89,7 @@ export default function World({ quality = 'high' }) {
       <LightRays />
       {REEL ? <><ReelDriver /><ReelCamera /></> : <CameraDirector />}
       {REEL && <DayNightFlowers />}
-      <NightFlowers count={q.nightFlowers} />
+      <Suspense fallback={null}><NightFlowers count={q.nightFlowers} /></Suspense>
       <Fireflies count={q.fireflies} />
       {REEL && <FireflyHearts />}
       {FX && <EffectComposer multisampling={4}>
