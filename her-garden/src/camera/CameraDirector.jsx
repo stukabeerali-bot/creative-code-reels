@@ -5,7 +5,7 @@ import gsap from 'gsap'
 import { heightAt } from '../world/terrain'
 import { useValley, live } from '../store'
 import { SPECIES } from '../flowers/geometry'
-import { GARDEN_DISTRICTS, districtCameraTarget } from '../garden/districts'
+import { GARDEN_DISTRICTS, districtCameraTarget, signboardTargets } from '../garden/districts'
 
 const damp = THREE.MathUtils.damp
 const clamp = THREE.MathUtils.clamp
@@ -13,7 +13,7 @@ const clamp = THREE.MathUtils.clamp
 const CAPTURE_MODE = new URLSearchParams(window.location.search).get('capture') === '1'
 
 export default function CameraDirector() {
-  const { camera, gl, scene } = useThree()
+  const { camera, gl } = useThree()
   const focus = useValley(s => s.focus)
   const viewMode = useValley(s => s.viewMode)
   const teleportTarget = useValley(s => s.teleportTarget)
@@ -80,7 +80,7 @@ export default function CameraDirector() {
           const rect = el.getBoundingClientRect()
           state.ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
           state.ray.setFromCamera(state.ndc, camera)
-          const overBoard = state.ray.intersectObjects(scene.children, true)
+          const overBoard = state.ray.intersectObjects([...signboardTargets], true)
             .some((hit) => hit.object.userData?.gardenKey)
           document.body.style.cursor = overBoard ? 'pointer' : ''
         } else {
@@ -139,7 +139,7 @@ export default function CameraDirector() {
       const rect = el.getBoundingClientRect()
       state.ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
       state.ray.setFromCamera(state.ndc, camera)
-      const boardHit = state.ray.intersectObjects(scene.children, true)
+      const boardHit = state.ray.intersectObjects([...signboardTargets], true)
         .find((hit) => hit.object.userData?.gardenKey)
       if (boardHit) {
         const district = GARDEN_DISTRICTS.find((garden) => garden.key === boardHit.object.userData.gardenKey)
