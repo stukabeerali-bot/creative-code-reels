@@ -5,6 +5,7 @@ export const useValley = create((set) => ({
   scrolled: 0,
   focus: null,
   sound: false,
+  atmosphereMode: 'day',
   viewMode: 'walk',
   movement: { x: 0, y: 0 },
   mapX: 0,
