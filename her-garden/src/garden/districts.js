@@ -8,8 +8,8 @@ export const signboardTargets = new Set()
 export const GARDEN_DISTRICTS = [
   {
     key: 'redRose', title: 'Red Rose Garden', signTitle: 'RED ROSE GARDEN',
-    x: -36, z: 22, width: 36, depth: 54, rows: 42, plantSpacing: 0.74,
-    rowAmplitude: 1.18, entrySide: 'east', direction: 'left',
+    x: -36, z: 22, width: 36, depth: 54, rows: 42, plantSpacing: 0.60,
+    rowAmplitude: 2.25, entrySide: 'east', direction: 'left',
     color: '#963c48', text: '#fff8f3',
   },
   {
@@ -32,8 +32,8 @@ export const GARDEN_DISTRICTS = [
   },
   {
     key: 'whiteTulip', title: 'White Tulip Garden', signTitle: 'WHITE TULIP GARDEN',
-    x: -36, z: -108, width: 36, depth: 54, rows: 48, plantSpacing: 0.66,
-    rowAmplitude: 1.34, entrySide: 'east', direction: 'left',
+    x: -36, z: -108, width: 36, depth: 54, rows: 48, plantSpacing: 0.56,
+    rowAmplitude: 2.45, entrySide: 'east', direction: 'left',
     color: '#e9e0d1', text: '#493941',
   },
   {
@@ -51,13 +51,9 @@ export function fieldRowCount(district, density = 1) {
 
 // Rounded, gently tapered ends keep the six flower varieties distinct without
 // making the planting beds read as hard-edged rectangular blocks.
-export function fieldEdgeInset(district, z, extra = 0) {
-  const radius = 7.5 + extra
-  const depthFromEnd = district.depth * 0.5 + extra - Math.abs(z - district.z)
-  if (depthFromEnd >= radius) return 0
-  if (depthFromEnd <= 0) return district.width * 0.5 + extra
-  const cornerDepth = radius - depthFromEnd
-  return radius - Math.sqrt(Math.max(0, radius * radius - cornerDepth * cornerDepth))
+export function fieldEdgeInset() {
+  // Keep the planting rows full and generous; no rounded plot silhouette.
+  return 0
 }
 
 export function insideRoundedField(district, x, z, margin = 0) {
