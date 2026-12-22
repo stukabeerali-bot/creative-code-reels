@@ -317,7 +317,7 @@ export function Sky() {
           void main(){
             float h = max(vD.y, -0.05);
             float sd = max(dot(vD, uSun), 0.0);
-            vec3 zen = vec3(0.45, 0.58, 0.8), mid = vec3(0.98, 0.8, 0.62), hor = mix(vec3(1.0, 0.8, 0.56), vec3(1.0, 0.68, 0.38), pow(sd, 3.0));
+            vec3 zen = vec3(0.30, 0.52, 0.84), mid = vec3(0.78, 0.86, 0.98), hor = mix(vec3(1.0, 0.86, 0.78), vec3(1.0, 0.75, 0.62), pow(sd, 3.0));
             vec3 c = mix(hor, mid, smoothstep(0.0, 0.12, h));
             c = mix(c, zen, pow(smoothstep(0.08, 0.75, h), 0.9));
             c += vec3(1.0, 0.72, 0.4) * pow(sd, 6.0) * 0.26 + vec3(1.0, 0.85, 0.6) * pow(sd, 60.0) * 0.6 + vec3(1.0, 0.95, 0.8) * pow(sd, 1800.0) * 3.0 * (1.0 - uNight);
