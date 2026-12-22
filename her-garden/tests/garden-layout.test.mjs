@@ -103,6 +103,22 @@ test('the signboards are clickable and trigger a camera teleport', async () => {
   assert.match(store, /teleportTarget: null/)
 })
 
+test('rabbits can be selected, petted and fed a visible carrot', async () => {
+  const [rabbits, overlay] = await Promise.all([
+    readFile(new URL('../src/creatures/Rabbits.jsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/ui/Overlay.jsx', import.meta.url), 'utf8'),
+  ])
+  assert.match(rabbits, /selectedRabbit === seed/)
+  assert.match(rabbits, /rabbitAction === 'pet'/)
+  assert.match(rabbits, /rabbitAction === 'feed'/)
+  assert.match(rabbits, /st\.feedTimer = 1\.9/)
+  assert.match(rabbits, /ref\('carrot'\)/)
+  assert.match(rabbits, /o\.carrot\.visible = st\.feedTimer > 0/)
+  assert.match(rabbits, /selectedRabbit: seed/)
+  assert.match(overlay, /onClick=\{\(\) => rabbitAction\('pet'\)\}/)
+  assert.match(overlay, /onClick=\{\(\) => rabbitAction\('feed'\)\}/)
+})
+
 test('off-screen flower fields use computed bounds for WebGL frustum culling', async () => {
   const flowers = await readFile(new URL('../src/flowers/Flowers.jsx', import.meta.url), 'utf8')
   assert.match(flowers, /mesh\.computeBoundingBox\(\)/)
