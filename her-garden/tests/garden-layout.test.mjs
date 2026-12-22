@@ -18,8 +18,8 @@ test('exactly six separately named flower fields are configured', () => {
   )
   for (const field of GARDEN_DISTRICTS) {
     assert.ok(SPECIES[field.key], `Missing flower species for ${field.key}`)
-    assert.ok(field.width >= 28)
-    assert.ok(field.depth >= 40)
+    assert.ok(field.width >= 36)
+    assert.ok(field.depth >= 54)
     assert.ok(field.rows >= 16)
     assert.ok(field.plantSpacing > 0.3)
   }
@@ -92,8 +92,11 @@ test('the signboards are clickable and trigger a camera teleport', async () => {
   assert.match(signs, /signboardTargets\.add\(group\)/)
   assert.match(signs, /CLICK TO VISIT/)
   assert.match(camera, /districtCameraTarget\(district\)/)
+  assert.match(camera, /START_AT_SIGNPOST/)
+  assert.match(camera, /START_POSE/)
   assert.match(camera, /teleportTarget/)
-  assert.match(camera, /motion\.elapsed \/ 2\.1/)
+  assert.match(camera, /performance\.now\(\) - motion\.startedAt/)
+  assert.match(camera, /motionElapsed \/ 1\.6/)
   assert.match(store, /teleportTarget: null/)
 })
 
