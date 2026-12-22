@@ -6,7 +6,7 @@ import { useValley } from '../store'
 import { GARDEN_DISTRICTS, SIGNPOST_HUB, districtDistance, districtEntrance, districtCameraTarget, curvedRowOffset, signboardTargets } from './districts'
 
 const CAPTURE_MODE = new URLSearchParams(window.location.search).get('capture') === '1'
-const SIGNBOARD_LEVELS = [5.2, 4.35, 3.5, 2.65, 1.8]
+const SIGNBOARD_LEVELS = [5.2, 4.35, 3.5, 2.65, 1.8, 0.95]
 
 function arrowShape(direction) {
   const shape = new THREE.Shape()
