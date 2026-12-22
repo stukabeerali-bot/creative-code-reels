@@ -1,6 +1,6 @@
-// Procedural planting for the wildflower valley and five dedicated flower districts.
+// Procedural planting for the wildflower valley and five Dutch-style flower fields.
 import { SPECIES, SPECIES_KEYS } from './geometry'
-import { GARDEN_DISTRICTS } from '../garden/districts'
+import { GARDEN_DISTRICTS, isInsideFlowerDistrict } from '../garden/districts'
 import { rng, fbm, noise2, heightAt, distToPath, PATH, DETAIL_BAND, NEAR } from '../world/terrain'
 import * as THREE from 'three'
 
@@ -15,39 +15,41 @@ const HEAD_H = {
 }
 export const headHeight = (key) => HEAD_H[key] ?? HEAD_H.meadow
 
-function insideDedicatedGarden(x, z) {
-  return GARDEN_DISTRICTS.some((district) =>
-    Math.abs(x - district.x) < district.width * 0.5 + 1.1 &&
-    Math.abs(z - district.z) < district.depth * 0.5 + 1.1
-  )
-}
-
 function addDedicatedGardens(out, heads, density, random) {
-  // Each bed is planted with only its named variety. Slight row jitter keeps the
-  // layout lush and intentional without looking like a rigid grid.
-  const spacing = 0.62 / Math.sqrt(Math.max(0.6, density * 1.6))
+  // Individual plants form long, straight parallel crop rows. The same named
+  // species is the only detailed flower planted inside each rectangular parcel.
   for (const district of GARDEN_DISTRICTS) {
     const species = SPECIES[district.key]
     if (!species) continue
-    const xStart = district.x - district.width * 0.5 + 0.55
-    const xEnd = district.x + district.width * 0.5 - 0.55
-    const zStart = district.z - district.depth * 0.5 + 0.55
-    const zEnd = district.z + district.depth * 0.5 - 0.55
-    let row = 0
-    for (let z = zStart; z <= zEnd; z += spacing) {
-      const rowOffset = row % 2 ? spacing * 0.46 : 0
-      for (let x = xStart + rowOffset; x <= xEnd; x += spacing) {
-        const px = x + (random() - 0.5) * spacing * 0.3
-        const pz = z + (random() - 0.5) * spacing * 0.3
-        const scale = species.scale[0] + random() * (species.scale[1] - species.scale[0])
+
+    const sideMargin = 1.25
+    const endMargin = 1.6
+    const rowCount = district.rows
+    const rowPitch = (district.width - sideMargin * 2) / rowCount
+    const alongSpacing = district.plantSpacing / Math.sqrt(Math.max(0.72, density * 1.15))
+    const zStart = district.z - district.depth * 0.5 + endMargin
+    const zEnd = district.z + district.depth * 0.5 - endMargin
+
+    for (let row = 0; row < rowCount; row++) {
+      const rowX = district.x - district.width * 0.5 + sideMargin + rowPitch * (row + 0.5)
+      const stagger = row % 2 ? alongSpacing * 0.5 : 0
+      let plantIndex = 0
+      for (let z = zStart + stagger; z <= zEnd; z += alongSpacing) {
+        // Tiny jitter makes the beds feel planted by people rather than CAD-perfect,
+        // while the long, uninterrupted rows remain obvious from the aerial view.
+        const px = rowX + (random() - 0.5) * Math.min(0.22, rowPitch * 0.11)
+        const pz = z + (random() - 0.5) * 0.18
+        const baseScale = species.scale[0] + random() * (species.scale[1] - species.scale[0])
+        const scale = baseScale * (0.96 + random() * 0.08)
         const y = heightAt(px, pz)
         const tint = new THREE.Color(species.tints[Math.floor(random() * species.tints.length)])
-          .multiplyScalar(0.94 + random() * 0.12)
+          .multiplyScalar(0.97 + random() * 0.06)
+
         out[district.key].push({
           x: px, y, z: pz,
-          rot: random() * Math.PI * 2,
-          s: scale * (0.96 + random() * 0.12),
-          tilt: (random() - 0.5) * 0.09,
+          rot: (random() - 0.5) * 0.16,
+          s: scale,
+          tilt: (random() - 0.5) * 0.055,
           tint,
         })
         heads.push({
@@ -57,8 +59,8 @@ function addDedicatedGardens(out, heads, density, random) {
           type: district.key,
           s: scale,
         })
+        plantIndex++
       }
-      row++
     }
   }
 }
@@ -73,13 +75,13 @@ export function layoutFlowers(density = 1) {
   const x0 = Math.min(...pathXs) - DETAIL_BAND - 1
   const x1 = Math.max(...pathXs) + DETAIL_BAND + 1
 
-  // General mixed meadow around the central walking trail. Dedicated flowers are
-  // excluded here so that each named garden remains a single-variety destination.
+  // Keep the original mixed meadow beside the main path, but do not allow
+  // random species to leak into any of the five named flower parcels.
   for (let z = NEAR.z0; z < NEAR.z1; z += step) {
     for (let x = x0; x < x1; x += step) {
       const px = x + (R() - 0.5) * step * 1.3
       const pz = z + (R() - 0.5) * step * 1.3
-      if (insideDedicatedGarden(px, pz)) continue
+      if (isInsideFlowerDistrict(px, pz, 1.3)) continue
 
       const pathDistance = distToPath(px, pz)
       if (pathDistance > DETAIL_BAND || pathDistance < 0.22) continue
