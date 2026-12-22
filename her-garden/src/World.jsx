@@ -48,12 +48,12 @@ function Sun({ mapSize }) {
     l.position.copy(l.target.position).addScaledVector(SUN, 40)
     l.target.updateMatrixWorld()
     const n = tod.uNight.value, d = tod.uDusk.value
-    l.intensity = 2.3 * (1 - 0.35 * d) * (1 - 0.25 * n)
-    l.color.set('#ffb877').lerp(SUNSET_C, d).lerp(MOON_C, n)
+    l.intensity = 2.05 * (1 - 0.35 * d) * (1 - 0.25 * n)
+    l.color.set('#fff0d9').lerp(SUNSET_C, d).lerp(MOON_C, n)
   })
   return (
     <directionalLight
-      ref={light} intensity={2.3} color="#ffb877" castShadow
+      ref={light} intensity={2.05} color="#fff0d9" castShadow
       shadow-mapSize={[mapSize, mapSize]} shadow-bias={-0.0004} shadow-normalBias={0.02}
       shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} shadow-camera-near={1} shadow-camera-far={90}
     />
@@ -66,14 +66,14 @@ export default function World({ quality = 'high' }) {
   const q = QUALITY[quality] || QUALITY.high
   const viewMode = useValley((state) => state.viewMode)
   const mapHeight = useValley((state) => state.mapHeight)
-  const fogNear = viewMode === 'top' ? mapHeight * 0.8 : FOG.near
-  const fogFar = viewMode === 'top' ? mapHeight * 4 : FOG.far
+  const fogNear = viewMode === 'top' ? mapHeight * 0.7 : FOG.near
+  const fogFar = viewMode === 'top' ? mapHeight * 5 : FOG.far
   return (
     <>
       <Clock />
       <SpriteScale />
       <fog attach="fog" args={[FOG.color, fogNear, fogFar]} />
-      <hemisphereLight args={['#ffd9b4', '#4f6a2a', 1.05]} />
+      <hemisphereLight args={['#dcecff', '#537b42', 1.0]} />
       <Sun mapSize={q.shadows} />
       <Sky />
       <Clouds />
