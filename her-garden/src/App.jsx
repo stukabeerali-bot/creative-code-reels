@@ -10,6 +10,7 @@ import { ReelOverlay } from './night/Reel'
 // ?q=low | medium | high (default high). Lower it on laptops with integrated graphics.
 const quality = new URLSearchParams(window.location.search).get('q') || (window.innerWidth < 760 ? 'low' : 'medium')
 const pixelRatio = quality === 'low' ? 1 : quality === 'medium' ? 1.5 : Math.min(window.devicePixelRatio || 1, 2)
+const captureMode = new URLSearchParams(window.location.search).get('capture') === '1'
 
 export default function App() {
   return (
@@ -19,7 +20,7 @@ export default function App() {
         frameloop={REEL ? 'never' : 'always'}
         shadows={quality !== 'low'}
         dpr={[1, pixelRatio]}
-        gl={{ preserveDrawingBuffer: REEL, antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+        gl={{ preserveDrawingBuffer: REEL || captureMode, antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
         camera={{ fov: CODE ? 48 : 55, near: 0.05, far: 2000, position: [26, 46, 118] }}
       >
         <Suspense fallback={null}>
