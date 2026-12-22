@@ -249,10 +249,9 @@ function makeFieldSoilGeometry(district, ground) {
   return geometry
 }
 
-function makeFurrowGeometry(district, ground) {
+function makeFurrowGeometry(district, ground, rowCount) {
   const positions = []
   const indices = []
-  const rowCount = district.rows
   const endMargin = 1.55
   const xStart = -district.width * 0.5 + 1.55
   const xEnd = district.width * 0.5 - 1.55
@@ -296,7 +295,7 @@ function makeFurrowGeometry(district, ground) {
   return geometry
 }
 
-function GardenBed({ district }) {
+function GardenBed({ district, density }) {
   const ground = heightAt(district.x, district.z)
   const innerSide = district.entrySide === 'east' ? 1 : -1
   const entrance = districtEntrance(district)
@@ -306,8 +305,9 @@ function GardenBed({ district }) {
   const pathLength = Math.hypot(dx, dz)
   const pathRotation = Math.atan2(-dz, dx)
 
+  const rowCount = fieldRowCount(district, density)
   const soilGeometry = useMemo(() => makeFieldSoilGeometry(district, ground), [district, ground])
-  const furrowGeometry = useMemo(() => makeFurrowGeometry(district, ground), [district, ground])
+  const furrowGeometry = useMemo(() => makeFurrowGeometry(district, ground, rowCount), [district, ground, rowCount])
   const soil = useMemo(() => new THREE.MeshStandardMaterial({
     color: '#70523b', roughness: 1,
   }), [])
@@ -395,7 +395,7 @@ function GardenBed({ district }) {
   )
 }
 
-export default function GardenDistricts() {
+export default function GardenDistricts({ density = 1 }) {
   const { camera, size } = useThree()
 
   useFrame(() => {
@@ -417,7 +417,7 @@ export default function GardenDistricts() {
     <group>
       <MainFarmLane />
       {GARDEN_DISTRICTS.map((district) => (
-        <GardenBed key={district.key} district={district} />
+        <GardenBed key={district.key} district={district} density={density} />
       ))}
       <MainSignpost />
     </group>
