@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { heightAt, PATH } from '../world/terrain'
 import { useValley } from '../store'
-import { GARDEN_DISTRICTS, SIGNPOST_HUB, districtDistance, districtEntrance, districtCameraTarget, curvedRowOffset, signboardTargets, fieldRowCount } from './districts'
+import { GARDEN_DISTRICTS, SIGNPOST_HUB, districtDistance, districtEntrance, districtCameraTarget, curvedRowOffset, signboardTargets, fieldRowCount, fieldEdgeInset, insideRoundedField } from './districts'
 
 const CAPTURE_MODE = new URLSearchParams(window.location.search).get('capture') === '1'
 const SIGNBOARD_LEVELS = [6.1, 5.2, 4.3, 3.4, 2.5, 1.6]
@@ -223,8 +223,8 @@ function MainFarmLane() {
 }
 
 function makeFieldSoilGeometry(district, ground) {
-  const nx = Math.max(28, Math.round(district.width * 1.2))
-  const nz = Math.max(36, Math.round(district.depth * 1.2))
+  const nx = Math.max(72, Math.round(district.width * 3))
+  const nz = Math.max(108, Math.round(district.depth * 3))
   const positions = []
   const indices = []
   for (let iz = 0; iz <= nz; iz++) {
@@ -233,11 +233,15 @@ function makeFieldSoilGeometry(district, ground) {
       const x = -district.width * 0.5 + (ix / nx) * district.width
       positions.push(x, heightAt(district.x + x, district.z + z) - ground + 0.022, z)
       if (ix < nx && iz < nz) {
-        const a = iz * (nx + 1) + ix
-        const b = a + 1
-        const c = a + nx + 1
-        const d = c + 1
-        indices.push(a, c, b, c, d, b)
+        const cx = x + district.width / nx * 0.5
+        const cz = z + district.depth / nz * 0.5
+        if (insideRoundedField(district, cx, cz, -0.12)) {
+          const a = iz * (nx + 1) + ix
+          const b = a + 1
+          const c = a + nx + 1
+          const d = c + 1
+          indices.push(a, c, b, c, d, b)
+        }
       }
     }
   }
@@ -253,9 +257,6 @@ function makeFurrowGeometry(district, ground, rowCount) {
   const positions = []
   const indices = []
   const endMargin = 1.55
-  const xStart = -district.width * 0.5 + 1.55
-  const xEnd = district.width * 0.5 - 1.55
-  const xLength = xEnd - xStart
   const rowPitch = (district.depth - endMargin * 2) / rowCount
   const segments = Math.max(64, Math.round(district.width * 3))
 
@@ -266,6 +267,11 @@ function makeFurrowGeometry(district, ground, rowCount) {
     const base = positions.length / 3
     for (let j = 0; j <= segments; j++) {
       const u = j / segments
+      const zAtBoundary = baseZ
+      const inset = fieldEdgeInset(district, zAtBoundary, -1.55)
+      const xStart = -district.width * 0.5 + 1.55 + inset
+      const xEnd = district.width * 0.5 - 1.55 - inset
+      const xLength = Math.max(0.1, xEnd - xStart)
       const x = xStart + xLength * u
       let bend
       if (boundary === 0) bend = curvedRowOffset(u, 0, district.rowAmplitude)
@@ -314,19 +320,10 @@ function GardenBed({ district, density }) {
   const furrow = useMemo(() => new THREE.MeshStandardMaterial({
     color: '#3b2a21', roughness: 1,
   }), [])
-  const headland = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#c5ad89', roughness: 1,
-  }), [])
-  const grassBank = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#55734a', roughness: 1,
-  }), [])
-  const water = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#4c8990', roughness: 0.28, metalness: 0.06,
-  }), [])
+
 
   const width = district.width
   const depth = district.depth
-  const ditchX = district.x - innerSide * (width * 0.5 + 0.85)
   const bankY = ground + 0.015
 
   return (
@@ -346,22 +343,7 @@ function GardenBed({ district, density }) {
         material={furrow}
       />
 
-      {/* Tractor headlands and grass banks divide neighbouring rectangular parcels. */}
-      <mesh position={[district.x, bankY, district.z - depth * 0.5 - 0.78]} material={headland}>
-        <boxGeometry args={[width + 2.1, 0.055, 1.4]} />
-      </mesh>
-      <mesh position={[district.x, bankY, district.z + depth * 0.5 + 0.78]} material={headland}>
-        <boxGeometry args={[width + 2.1, 0.055, 1.4]} />
-      </mesh>
-      <mesh position={[ditchX - 0.49, bankY + 0.02, district.z]} material={grassBank}>
-        <boxGeometry args={[0.22, 0.12, depth + 3.2]} />
-      </mesh>
-      <mesh position={[ditchX + 0.49, bankY + 0.02, district.z]} material={grassBank}>
-        <boxGeometry args={[0.22, 0.12, depth + 3.2]} />
-      </mesh>
-      <mesh position={[ditchX, ground - 0.015, district.z]} material={water}>
-        <boxGeometry args={[0.72, 0.035, depth + 1.6]} />
-      </mesh>
+      {/* The cultivated soil ends in soft rounded shoulders that blend into the meadow. */}
 
       {/* The farm access path branches from the main lane and enters through a gate in the plot. */}
       {pathLength > 1.5 && (
