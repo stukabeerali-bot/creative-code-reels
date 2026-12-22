@@ -140,16 +140,21 @@ try {
   await desktop.waitForTimeout(1200)
 
   // Verify that the visitor-facing atmosphere control changes the live scene through all three modes.
-  const atmosphereButton = desktop.getByRole('button', { name: /Change atmosphere/ })
-  await atmosphereButton.click()
+  await desktop.getByRole('button', { name: 'Set atmosphere to Sunset' }).click()
   await desktop.waitForFunction(() => window.__GARDEN_ATMOSPHERE_DEBUG__?.mode === 'sunset' &&
     window.__GARDEN_ATMOSPHERE_DEBUG__?.dusk > 0.2, { timeout: 5000 })
-  await atmosphereButton.click()
+  await desktop.getByRole('button', { name: 'Set atmosphere to Night' }).click()
   await desktop.waitForFunction(() => window.__GARDEN_ATMOSPHERE_DEBUG__?.mode === 'night' &&
     window.__GARDEN_ATMOSPHERE_DEBUG__?.night > 0.2, { timeout: 5000 })
-  await atmosphereButton.click()
+  await desktop.getByRole('button', { name: 'Set atmosphere to Day' }).click()
   await desktop.waitForFunction(() => window.__GARDEN_ATMOSPHERE_DEBUG__?.mode === 'day' &&
     window.__GARDEN_ATMOSPHERE_DEBUG__?.night < 0.8, { timeout: 5000 })
+
+  // The reference keeps a quick garden selector and a return route in the lower UI.
+  await desktop.getByRole('button', { name: 'Gardens' }).click()
+  await desktop.waitForSelector('#garden-quick-menu', { state: 'visible', timeout: 3000 })
+  await assertNoOverlap(desktop, '.garden-quick-menu', '.move-pad', 'desktop garden quick menu')
+  await desktop.getByRole('button', { name: 'Gardens' }).click()
 
   const canvas = await desktop.locator('canvas').evaluate((element) => {
     const gl = element.getContext('webgl2') || element.getContext('webgl')
@@ -341,7 +346,7 @@ try {
     canvas,
     desktop: { visibleStartupSamples: desktopStartupFrame.visibleSamples, sampleCount: desktopStartupFrame.sampleCount, teleportChangedRatio: teleportChange, aerialVisibleSamples: desktopAerialFrame.visibleSamples },
     mobile: { visibleStartupSamples: mobileStartupFrame.visibleSamples, sampleCount: mobileStartupFrame.sampleCount, aerialVisibleSamples: mobileAerialFrame.visibleSamples },
-    checks: ['WebGL context and visible desktop pixels', 'desktop header spacing', 'signboard camera teleport visibly changes the scene', 'desktop aerial controls, camera framing, pan, zoom and rotation', 'WebGL context and visible mobile pixels', 'mobile header spacing', 'mobile joystick movement and visible aerial camera framing', 'mobile hint spacing', 'tablet header and aerial control spacing', 'return-to-signpost transition', 'day, sunset and night atmosphere control', 'browser console and network'],
+    checks: ['WebGL context and visible desktop pixels', 'desktop header spacing', 'signboard camera teleport visibly changes the scene', 'desktop aerial controls, camera framing, pan, zoom and rotation', 'WebGL context and visible mobile pixels', 'mobile header spacing', 'mobile joystick movement and visible aerial camera framing', 'mobile hint spacing', 'tablet header and aerial control spacing', 'return-to-signpost transition', 'separate day, sunset and night controls', 'garden shortcut menu', 'browser console and network'],
   }, null, 2))
   console.log('Browser audit passed.')
 } catch (error) {
