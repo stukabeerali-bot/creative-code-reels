@@ -17,7 +17,7 @@ export default function App() {
       <div style={CODE ? { position: 'fixed', left: 0, top: 0, width: '100%', height: SCENE_H } : { position: 'fixed', inset: 0 }}>
       <Canvas
         frameloop={REEL ? 'never' : 'always'}
-        shadows
+        shadows={quality !== 'low'}
         dpr={[1, pixelRatio]}
         gl={{ preserveDrawingBuffer: REEL, antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
         camera={{ fov: CODE ? 48 : 55, near: 0.05, far: 2000, position: [26, 46, 118] }}
