@@ -5,10 +5,10 @@ import { rng, fbm, noise2, heightAt, distToPath, PATH, DETAIL_BAND, NEAR } from 
 import * as THREE from 'three'
 
 const PHOTO_SPECIES = new Set(['poppy', 'cosmos'])
-const DEDICATED_SPECIES = new Set(['redRose', 'blackRose', 'pinkRose', 'whiteTulip', 'pinkTulip'])
+const DEDICATED_SPECIES = new Set(['redRose', 'blackRose', 'pinkRose', 'whiteRose', 'whiteTulip', 'pinkTulip'])
 
 const HEAD_H = {
-  poppy: 0.95, rose: 0.85, redRose: 0.85, blackRose: 0.85, pinkRose: 0.85,
+  poppy: 0.95, rose: 0.85, redRose: 0.85, blackRose: 0.85, pinkRose: 0.85, whiteRose: 0.85,
   lavender: 1.0, daisy: 0.62, cosmos: 1.1, cornflower: 0.78,
   tulip: 0.8, whiteTulip: 0.8, pinkTulip: 0.8, marigold: 0.58,
   meadow: 0.4, sunflower: 1.45, iris: 0.95,
@@ -23,7 +23,6 @@ function addDedicatedGardens(out, heads, density, random) {
     const species = SPECIES[district.key]
     if (!species) continue
 
-    const sideMargin = 1.35
     const endMargin = 1.55
     const rowCount = district.rows
     const rowPitch = (district.depth - endMargin * 2) / rowCount
@@ -78,7 +77,7 @@ export function layoutFlowers(density = 1) {
   const x1 = Math.max(...pathXs) + DETAIL_BAND + 1
 
   // Keep the original mixed meadow beside the main path, but do not allow
-  // random species to leak into any of the five named flower parcels.
+  // random species to leak into any of the six named flower parcels.
   for (let z = NEAR.z0; z < NEAR.z1; z += step) {
     for (let x = x0; x < x1; x += step) {
       const px = x + (R() - 0.5) * step * 1.3
