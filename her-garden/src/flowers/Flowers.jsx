@@ -8,7 +8,7 @@ import { SUN } from '../world/Landscape'
 
 /** One InstancedMesh per species. Wind and the mouse bend them on the GPU. */
 function flowerMaterial() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62, metalness: 0 })
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.44, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.38, sheen: 0.18, sheenColor: new THREE.Color('#fff0f4') })
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, windUniforms)
     sh.uniforms.uSun = { value: SUN }
@@ -64,7 +64,13 @@ export default function Flowers({ density = 1 }) {
       })
       geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(tint, 3))
       mesh.count = list.length
-      mesh.frustumCulled = false
+      // Each named flower variety has its own instance mesh and field. Compute
+      // its world-space bounds and allow Three.js to skip fields outside the view.
+      // Add room for wind bending and mouse interaction so moving flowers never pop.
+      mesh.computeBoundingBox()
+      mesh.computeBoundingSphere()
+      if (mesh.boundingSphere) mesh.boundingSphere.radius += 2.5
+      mesh.frustumCulled = list.length > 0
       mesh.receiveShadow = true
       return mesh
     })

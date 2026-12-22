@@ -4,10 +4,11 @@ import * as THREE from 'three'
 import { tod, MOON, NIGHT_TINT } from '../night/tod'
 import { heightAt, groundColor, rng, fbm, noise2, NEAR, PATH, distToPathFast, driftAt, DRIFT_PALETTE, DETAIL_BAND } from './terrain'
 import { windUniforms, windGLSL } from '../shaders/wind'
+import { isInsideFlowerDistrict } from '../garden/districts'
 
 // golden hour: a low sun ahead and to the left of the walk, so flowers are backlit like the reference photos
-export const SUN = new THREE.Vector3(-0.5, 0.2, -0.84).normalize()
-export const FOG = { color: new THREE.Color('#e9c59a'), near: 18, far: 230 }
+export const SUN = new THREE.Vector3(-0.35, 0.55, -0.76).normalize()
+export const FOG = { color: new THREE.Color('#d2e1e9'), near: 80, far: 520 }
 const fogNear = FOG.near.toFixed(1), fogFar = FOG.far.toFixed(1)
 
 /** pixels per world unit at distance 1 — keeps sprite sizes physically correct on any screen */
@@ -21,9 +22,10 @@ export function SpriteScale() {
 }
 
 /* ---------------------------------------------------------------- ground */
-export function Terrain() {
+export function Terrain({ quality = 'high' }) {
   const geo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(700, 700, 260, 260)
+    const segments = quality === 'low' ? 112 : quality === 'medium' ? 160 : 220
+    const g = new THREE.PlaneGeometry(700, 700, segments, segments)
     g.rotateX(-Math.PI / 2)
     g.translate(0, 0, -25)
     const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color()
@@ -35,7 +37,7 @@ export function Terrain() {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3))
     g.computeVertexNormals()
     return g
-  }, [])
+  }, [quality])
   return (
     <mesh geometry={geo} receiveShadow>
       <meshStandardMaterial vertexColors roughness={1} metalness={0} />
@@ -100,6 +102,7 @@ export function Grass({ count = 140000 }) {
     for (let tries = 0; n < count && tries < count * 4; tries++) {
       const pp = PATH.getPointAt(R())
       const x = pp.x + (R() - 0.5) * 2 * (DETAIL_BAND + 3), z = pp.z + (R() - 0.5) * 3
+      if (isInsideFlowerDistrict(x, z, 0.8)) continue
       off.set([x, heightAt(x, z) - 0.02, z, R() * Math.PI], n * 4)
       shp.set([0.14 + R() * 0.26, 0.03 + R() * 0.022, R()], n * 3)
       n++
@@ -199,6 +202,7 @@ export function SpriteFlowers({ count = 360000 }) {
       const ang = R() * Math.PI * 2, rad = 1.5 + Math.pow(R(), 2.1) * 300
       const base = PATH.getPointAt(R())
       const x = base.x + Math.cos(ang) * rad, z = base.z + Math.sin(ang) * rad
+      if (isInsideFlowerDistrict(x, z, 1.0)) continue
       const dp = distToPathFast(x, z)
       if (dp < 4) continue
       if (dp < 9 && R() < 0.6) continue // close to the lens the photo flowers and 3D flowers do the work
@@ -282,6 +286,7 @@ export function LeafSprites({ count = 220000 }) {
       const ang = R() * Math.PI * 2, rad = 1.5 + Math.pow(R(), 1.5) * 90
       const base = PATH.getPointAt(R())
       const x = base.x + Math.cos(ang) * rad, z = base.z + Math.sin(ang) * rad
+      if (isInsideFlowerDistrict(x, z, 1.0)) continue
       if (distToPathFast(x, z) < 1.0) continue
       const h = 0.05 + Math.pow(R(), 1.4) * 0.75
       pos.set([x, heightAt(x, z) + h, z], n * 3)
@@ -312,10 +317,10 @@ export function Sky() {
           void main(){
             float h = max(vD.y, -0.05);
             float sd = max(dot(vD, uSun), 0.0);
-            vec3 zen = vec3(0.45, 0.58, 0.8), mid = vec3(0.98, 0.8, 0.62), hor = mix(vec3(1.0, 0.8, 0.56), vec3(1.0, 0.68, 0.38), pow(sd, 3.0));
+            vec3 zen = vec3(0.31, 0.57, 0.88), mid = vec3(0.80, 0.89, 0.99), hor = mix(vec3(0.98, 0.88, 0.84), vec3(1.0, 0.82, 0.76), pow(sd, 3.0));
             vec3 c = mix(hor, mid, smoothstep(0.0, 0.12, h));
             c = mix(c, zen, pow(smoothstep(0.08, 0.75, h), 0.9));
-            c += vec3(1.0, 0.72, 0.4) * pow(sd, 6.0) * 0.26 + vec3(1.0, 0.85, 0.6) * pow(sd, 60.0) * 0.6 + vec3(1.0, 0.95, 0.8) * pow(sd, 1800.0) * 3.0 * (1.0 - uNight);
+            c += vec3(1.0, 0.72, 0.4) * pow(sd, 6.0) * 0.26 + vec3(1.0, 0.85, 0.6) * pow(sd, 60.0) * 0.6 + vec3(1.0, 0.96, 0.88) * pow(sd, 1800.0) * 1.15 * (1.0 - uNight);
             // sunset: the horizon burns orange-red, the sky above turns pink and violet
             vec3 dh = mix(vec3(1.0, 0.5, 0.26), vec3(1.0, 0.36, 0.2), pow(sd, 2.0)), dm = vec3(0.92, 0.46, 0.5), dz = vec3(0.3, 0.27, 0.55);
             vec3 cd = mix(dh, dm, smoothstep(0.0, 0.14, h));
@@ -352,8 +357,8 @@ function cloudTexture() {
   for (let i = 0; i < 26; i++) {
     const x = 90 + R() * 330, y = 120 + (R() - 0.3) * 70, r = 35 + R() * 60
     const grd = g.createRadialGradient(x, y - r * 0.2, 0, x, y, r)
-    grd.addColorStop(0, 'rgba(255,255,255,0.95)')
-    grd.addColorStop(0.55, 'rgba(250,252,255,0.7)')
+    grd.addColorStop(0, 'rgba(255,255,255,0.82)')
+    grd.addColorStop(0.55, 'rgba(255,232,238,0.48)')
     grd.addColorStop(1, 'rgba(235,242,250,0)')
     g.fillStyle = grd
     g.beginPath()
@@ -371,7 +376,7 @@ export function Clouds() {
     const R = rng(12)
     return Array.from({ length: 18 }, () => {
       const a = R() * Math.PI * 2, d = 300 + R() * 250
-      return { x: Math.cos(a) * d, y: 110 + R() * 90, z: Math.sin(a) * d - 40, s: 110 + R() * 120, speed: 0.6 + R() * 0.9, o: 0.7 + R() * 0.25 }
+      return { x: Math.cos(a) * d, y: 125 + R() * 72, z: Math.sin(a) * d - 40, s: 72 + R() * 98, speed: 0.35 + R() * 0.55, o: 0.42 + R() * 0.32 }
     })
   }, [])
   const refs = useMemo(() => [], [])
@@ -384,12 +389,12 @@ export function Clouds() {
       r.position.set(c.x, c.y, c.z)
       // sunset paints the clouds pink, and they thin out after dark so the moon and stars show
       r.material.opacity = c.o * (1 - 0.85 * tod.uNight.value)
-      r.material.color.set('#ffd2b0').lerp(CLOUD_DUSK, tod.uDusk.value)
+      r.material.color.set('#fff1f0').lerp(CLOUD_DUSK, tod.uDusk.value)
     })
   })
   return clouds.map((c, i) => (
     <sprite key={i} ref={(r) => (refs[i] = r)} position={[c.x, c.y, c.z]} scale={[c.s, c.s * 0.45, 1]} renderOrder={-5}>
-      <spriteMaterial map={tex} color="#ffd2b0" transparent opacity={c.o} depthWrite={false} fog={false} />
+      <spriteMaterial map={tex} color="#fff1f0" transparent opacity={c.o} depthWrite={false} fog={false} />
     </sprite>
   ))
 }

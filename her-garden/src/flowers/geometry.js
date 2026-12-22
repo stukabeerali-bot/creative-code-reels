@@ -133,18 +133,36 @@ export const SPECIES = {
     },
   },
   rose: {
-    name: 'Garden rose', latin: 'Rosa × centifolia', weight: 0.7, scale: [0.85, 1.15], tints: ['#ffffff', '#ffe0ea', '#ffd0dc'],
+    name: 'Garden rose', latin: 'Rosa × centifolia', weight: 0.7, scale: [1.12, 1.38], tints: ['#ffffff', '#ffe0ea', '#ffd0dc'],
     build() {
       const h = 0.85, b = new Builder(h), c = top(h, 0.03, 0.03)
       b.tube(stemCurve(h, 0.03, 0.03), 0.014, 0.011, C('#3f7a2a'))
-      for (const [y, a] of [[0.3, 0.4], [0.5, 2.6], [0.66, 4.4]]) b.leaf(V(0.01, y, 0), V(Math.cos(a), 0.45, Math.sin(a)), 0.13, 0.045, C('#2f6e26'), 0.2, 0.25)
+      for (const [y, a] of [[0.24, 0.2], [0.38, 1.9], [0.52, 3.7], [0.66, 5.3]]) {
+        const base = V(0.01, y, 0)
+        const direction = V(Math.cos(a), 0.42, Math.sin(a))
+        b.leaf(base, direction, 0.25, 0.078, C('#32772b'), 0.26, 0.18)
+        b.leaf(base.clone().add(V(0.015, 0.015, 0)), V(-Math.cos(a + 0.75), 0.34, -Math.sin(a + 0.75)), 0.19, 0.066, C('#4a9134'), 0.3, 0.22)
+      }
       for (let i = 0; i < 5; i++) b.petal(c.clone().add(V(0, -0.05, 0)), i * 1.257 + 0.3, -0.25, 0.06, 0.02, C('#3f7a2a'), { cup: 0.2, dark: 0.8, segU: 2, segV: 2 })
-      const pink = C('#f07a9e')
-      const rings = [[3, 1.35, 0.05, 0.05, 0.03], [5, 1.05, 0.07, 0.06, 0.015], [6, 0.7, 0.09, 0.075, 0.0], [7, 0.35, 0.105, 0.085, -0.012]]
-      rings.forEach(([n, tilt, len, wid, dy], r) => {
-        for (let i = 0; i < n; i++)
-          b.petal(c.clone().add(V(0, dy, 0)), (i / n) * Math.PI * 2 + r * 0.7, tilt, len, wid, pink, { cup: 0.9 - r * 0.12, curl: -0.3 + r * 0.25, dark: 0.5 + r * 0.06, segU: 4, segV: 3, shape: (u) => Math.sqrt(Math.max(0, 1 - Math.pow(2 * u - 1, 2))) })
+      const rings = [
+        [5, 1.42, 0.105, 0.086, 0.035, '#fff4ed'],
+        [7, 1.16, 0.12, 0.095, 0.02, '#fff8f1'],
+        [8, 0.88, 0.14, 0.105, 0.006, '#fffaf5'],
+        [8, 0.56, 0.15, 0.11, -0.01, '#fff5f0'],
+        [6, 0.24, 0.14, 0.10, -0.024, '#fffdf9'],
+      ]
+      rings.forEach(([n, tilt, len, wid, dy, hex], r) => {
+        const petalColor = C(hex)
+        for (let i = 0; i < n; i++) {
+          const angle = (i / n) * Math.PI * 2 + r * 0.53
+          b.petal(c.clone().add(V(0, dy, 0)), angle, tilt, len, wid, petalColor, {
+            cup: 0.95 - r * 0.13, curl: -0.24 + r * 0.18,
+            dark: 0.48 + r * 0.075, segU: 4, segV: 3,
+            shape: (u) => Math.sqrt(Math.max(0, 1 - Math.pow(2 * u - 1, 2))),
+          })
+        }
       })
+      b.dome(c.clone().add(V(0, 0.015, 0)), 0.012, 0.012, C('#e8c2a8'), 6)
       return b.build()
     },
   },
@@ -209,14 +227,22 @@ export const SPECIES = {
     },
   },
   tulip: {
-    name: 'Tulip', latin: 'Tulipa gesneriana', weight: 0.8, scale: [0.85, 1.15], tints: ['#ffffff', '#ffffff', '#fff4e0', '#ff9cb8', '#ff5a6a', '#ffe36a'],
+    name: 'Tulip', latin: 'Tulipa gesneriana', weight: 0.8, scale: [1.02, 1.28], tints: ['#ffffff', '#ffffff', '#fff4e0', '#ff9cb8', '#ff5a6a', '#ffe36a'],
     build() {
-      const h = 0.72, b = new Builder(h), c = top(h, 0.01, 0.0), pink = C('#f7f3ee')
+      const h = 0.9, b = new Builder(h), c = top(h, 0.01, 0.0), pink = C('#f7f3ee')
       b.tube(stemCurve(h, 0.01, 0.0), 0.011, 0.009, C('#5d9a44'))
       b.leaf(V(0, 0.02, 0), V(0.6, 1.4, 0.1), 0.36, 0.05, C('#6aa65a'), 0.6, 0.15)
       b.leaf(V(0, 0.02, 0), V(-0.6, 1.2, -0.3), 0.32, 0.05, C('#6aa65a'), 0.6, 0.2)
-      for (let i = 0; i < 6; i++)
-        b.petal(c.clone().add(V(0, -0.01, 0)), (i / 6) * Math.PI * 2 + (i % 2) * 0.3, 1.32 - (i % 2) * 0.08, 0.15, 0.065, pink, { cup: 0.9, curl: -0.25, dark: 0.55, segU: 5, segV: 4, lift: 0.0, shape: (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 0.6) })
+      for (let i = 0; i < 3; i++) {
+        b.petal(c.clone().add(V(0, -0.012, 0)), (i / 3) * Math.PI * 2, 1.22, 0.22, 0.095, C('#f3e8df'), {
+          cup: 1.05, curl: -0.18, dark: 0.56, segU: 5, segV: 4,
+          shape: u => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.78)), 0.55),
+        })
+        b.petal(c.clone().add(V(0, 0.006, 0)), (i / 3) * Math.PI * 2 + Math.PI / 3, 1.42, 0.21, 0.09, C('#fff8f4'), {
+          cup: 1.12, curl: 0.08, dark: 0.62, segU: 7, segV: 5,
+          shape: u => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.78)), 0.55),
+        })
+      }
       return b.build()
     },
   },
@@ -292,4 +318,13 @@ export const SPECIES = {
     },
   },
 }
+// Colour variants reuse the same carefully-built geometry while getting their own
+// instance tint and species identity in the flower discovery system.
+SPECIES.redRose = { ...SPECIES.rose, name: 'Red rose', latin: 'Rosa', weight: 0.48, tints: ['#d51f32', '#a90f28', '#ef4050'] }
+SPECIES.blackRose = { ...SPECIES.rose, name: 'Black rose', latin: 'Rosa (dark cultivar)', weight: 0.22, tints: ['#4a1729', '#5b1d32', '#70243d'] }
+SPECIES.pinkRose = { ...SPECIES.rose, name: 'Pink rose', latin: 'Rosa', weight: 0.5, tints: ['#ffabc8', '#f47da9', '#ffd0df'] }
+SPECIES.whiteRose = { ...SPECIES.rose, name: 'White rose', latin: 'Rosa alba', weight: 0.5, tints: ['#fffefb', '#f5eee4', '#ffffff'] }
+SPECIES.whiteTulip = { ...SPECIES.tulip, name: 'White tulip', latin: 'Tulipa', weight: 0.42, tints: ['#fffdf2', '#f8f4e8', '#ffffff'] }
+SPECIES.pinkTulip = { ...SPECIES.tulip, name: 'Pink tulip', latin: 'Tulipa', weight: 0.46, tints: ['#f58caf', '#ffb2ca', '#df6c9b'] }
+
 export const SPECIES_KEYS = Object.keys(SPECIES)

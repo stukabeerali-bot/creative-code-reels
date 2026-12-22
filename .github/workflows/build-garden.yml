@@ -1,0 +1,82 @@
+name: Build and inspect garden
+
+on:
+  push:
+    branches:
+      - enchanted-garden-upgrade
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "her-garden/**"
+      - ".github/workflows/build-garden.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: enchanted-garden-validation
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-browser-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: her-garden/package-lock.json
+
+      - name: Install project dependencies
+        working-directory: her-garden
+        run: npm ci
+
+      - name: Run deterministic field and navigation tests
+        working-directory: her-garden
+        run: node --test tests/garden-layout.test.mjs
+
+      - name: Build production site
+        working-directory: her-garden
+        run: npm run build
+
+      - name: Install Playwright for independent browser inspection
+        working-directory: her-garden
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+
+      - name: Install Chromium and browser dependencies
+        working-directory: her-garden
+        run: npx playwright install --with-deps chromium
+
+      - name: Start production preview
+        working-directory: her-garden
+        shell: bash
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/garden-preview.log 2>&1 &
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              echo "Production preview is responding."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/garden-preview.log
+          exit 1
+
+      - name: Inspect desktop, mobile, WebGL and signpost teleport
+        working-directory: her-garden
+        run: node tests/browser-audit.mjs
+
+      - name: Upload browser screenshots and audit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: garden-browser-audit
+          path: her-garden/test-results/
+          if-no-files-found: warn
+          retention-days: 7

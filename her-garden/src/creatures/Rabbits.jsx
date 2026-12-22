@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { heightAt, rng, PATH, distToPath } from '../world/terrain'
-import { live } from '../store'
+import { live, useValley } from '../store'
 
 const FURS = [
   { fur: '#f4f1ea', belly: '#ffffff', ear: '#f2b8c0' }, // white
@@ -18,6 +18,9 @@ const FURS = [
 function Rabbit({ seed, t0 }) {
   const R = useMemo(() => rng(seed * 31 + 5), [seed])
   const fur = FURS[seed % FURS.length]
+  const selectedRabbit = useValley(s => s.selectedRabbit)
+  const rabbitAction = useValley(s => s.rabbitAction)
+  const rabbitActionId = useValley(s => s.rabbitActionId)
   const r = useRef({})
   const ref = (k) => (o) => (r.current[k] = o)
   const st = useMemo(() => {
@@ -28,7 +31,7 @@ function Rabbit({ seed, t0 }) {
       x, z, yaw: R() * Math.PI * 2, state: 'sit', timer: 1 + R() * 3, hops: 0, hopT: 0,
       from: new THREE.Vector2(x, z), to: new THREE.Vector2(x, z), goal: new THREE.Vector2(x, z),
       headYaw: 0, headYawT: 0, headPitch: 0, headPitchT: 0, earL: 0, earR: 0, earT: 0, sniff: 0, home: new THREE.Vector2(x, z),
-      hopLen: 0.55 + R() * 0.3, pace: 0.42 + R() * 0.12, scale: 1.15 + R() * 0.3, t0,
+      hopLen: 0.55 + R() * 0.3, pace: 0.42 + R() * 0.12, scale: 1.15 + R() * 0.3, t0, lastActionId: 0, feedTimer: 0,
     }
   }, [seed, t0, R])
 
@@ -66,6 +69,20 @@ function Rabbit({ seed, t0 }) {
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05), t = live.time, o = r.current
     if (!o.root) return
+    if (selectedRabbit === seed && rabbitActionId !== st.lastActionId) {
+      st.lastActionId = rabbitActionId
+      if (rabbitAction === 'pet') {
+        st.state = 'look'; st.timer = 2.4; st.headYawT = 0.45; st.earT = -0.45
+      } else if (rabbitAction === 'feed') {
+        // Show a little carrot while the bunny lowers its head to nibble it.
+        st.feedTimer = 1.9
+        st.state = 'sniff'
+        st.timer = 1.9
+        st.headPitchT = 0.58
+        st.headYawT = 0
+      }
+    }
+    st.feedTimer = Math.max(0, st.feedTimer - dt)
     st.timer -= dt
     let bodyPitch = 0, lift = 0, legF = 0, legB = 0, breathe = Math.sin(t * 2.4 + seed) * 0.015
 
@@ -139,6 +156,10 @@ function Rabbit({ seed, t0 }) {
     st.earL += (st.earT + Math.sin(t * 0.7 + seed) * 0.05 - st.earL) * Math.min(1, dt * 6)
     st.earR += (-st.earT * 0.6 + Math.sin(t * 0.9 + seed * 2) * 0.05 - st.earR) * Math.min(1, dt * 5)
 
+    if (o.carrot) {
+      o.carrot.visible = st.feedTimer > 0
+      o.carrot.position.y = 0.18 + Math.sin(t * 7 + seed) * 0.008
+    }
     o.root.position.set(st.x, heightAt(st.x, st.z) + lift, st.z)
     o.root.rotation.y = st.yaw
     o.body.rotation.x = -bodyPitch
@@ -161,12 +182,25 @@ function Rabbit({ seed, t0 }) {
     eye: new THREE.MeshStandardMaterial({ color: '#120c08', roughness: 0.15, metalness: 0.1 }),
     glint: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
     nose: new THREE.MeshStandardMaterial({ color: '#e5858f', roughness: 0.5 }),
+    carrot: new THREE.MeshStandardMaterial({ color: '#ee8427', roughness: 0.72 }),
+    carrotLeaf: new THREE.MeshStandardMaterial({ color: '#4f8c35', roughness: 0.86 }),
     tail: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }),
   }), [fur])
   const S = (props) => <mesh castShadow {...props}><sphereGeometry args={[1, 16, 12]} /></mesh>
 
   return (
-    <group ref={ref('root')} scale={st.scale}>
+    <group ref={ref('root')} scale={st.scale} onClick={(e) => { e.stopPropagation(); useValley.getState().set({ selectedRabbit: seed, rabbitAction: null, focus: null }) }}>
+      <group ref={ref('carrot')} position={[0, 0.18, 0.28]} rotation={[Math.PI / 2, 0, 0]} visible={false}>
+        <mesh material={M.carrot} castShadow>
+          <coneGeometry args={[0.055, 0.24, 9]} />
+        </mesh>
+        <mesh position={[0, -0.11, 0]} rotation={[0, 0, 0.3]} material={M.carrotLeaf}>
+          <coneGeometry args={[0.022, 0.12, 6]} />
+        </mesh>
+        <mesh position={[0.028, -0.105, -0.008]} rotation={[0.12, 0, -0.35]} material={M.carrotLeaf}>
+          <coneGeometry args={[0.018, 0.1, 6]} />
+        </mesh>
+      </group>
       <group ref={ref('body')} position={[0, 0.02, 0]}>
         <S material={M.fur} position={[0, 0.17, -0.04]} scale={[0.16, 0.15, 0.21]} />
         <S material={M.belly} position={[0, 0.14, 0.04]} scale={[0.12, 0.11, 0.14]} />

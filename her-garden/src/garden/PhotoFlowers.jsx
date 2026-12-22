@@ -16,6 +16,7 @@ import atlas from '../garden-atlas.json'
 import { windUniforms, windGLSL } from '../shaders/wind'
 import { rng, noise2, heightAt, distToPathFast, PATH } from '../world/terrain'
 import { SUN, FOG } from '../world/Landscape'
+import { isInsideFlowerDistrict } from './districts'
 import { setHeads } from '../store'
 
 const SPR = Object.fromEntries(atlas.sprites.map((s) => [s.name, s]))
@@ -30,7 +31,7 @@ const COSMOS = ['cosmos_pink', 'cosmos_magenta', 'cosmos_white', 'cosmos_lavende
 // card height range (m) for full-plant sprites, tuned so their flower heads match the head sprites
 const PLANT_H = { poppy_peach: [0.75, 1.05], poppy_crimson: [0.44, 0.6], bud_peach: [0.42, 0.6], bud_scarlet: [0.55, 0.8], bud_cosmos: [0.62, 0.92] }
 
-const QUALITY = { low: { flowers: 9000, leaves: 5000 }, medium: { flowers: 16000, leaves: 9000 }, high: { flowers: 24000, leaves: 13000 } }
+const QUALITY = { low: { flowers: 1200, leaves: 650 }, medium: { flowers: 6500, leaves: 3200 }, high: { flowers: 14000, leaves: 7000 } }
 
 const fogNear = FOG.near.toFixed(1), fogFar = FOG.far.toFixed(1)
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -48,6 +49,7 @@ function plantGarden(q) {
     const p = pts[Math.floor(R() * pts.length)]
     const a = R() * Math.PI * 2, r = 0.3 + Math.pow(R(), 1.6) * 44
     const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r
+    if (isInsideFlowerDistrict(x, z, 0.8)) continue
     const dp = distToPathFast(x, z)
     if (dp < 0.5) continue
     // species drifts: poppies and cosmos each grow in their own soft patches
@@ -106,6 +108,7 @@ function plantGarden(q) {
     const p = pts[Math.floor(R() * pts.length)]
     const a = R() * Math.PI * 2, r = 0.3 + Math.pow(R(), 1.35) * 26
     const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r
+    if (isInsideFlowerDistrict(x, z, 0.8)) continue
     const dp = distToPathFast(x, z)
     if (dp < 0.4) continue
     const fp = noise2(x * 0.085 + 11.3, z * 0.085 - 4.1), fc = noise2(x * 0.085 - 27.7, z * 0.085 + 19.2)
