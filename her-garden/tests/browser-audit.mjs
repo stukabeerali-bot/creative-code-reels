@@ -5,6 +5,7 @@ import { chromium } from 'playwright'
 const resultDir = 'test-results'
 await mkdir(resultDir, { recursive: true })
 const failures = []
+let debugPage = null
 
 async function saveCanvasFrame(page, filePath) {
   const frame = await page.locator('canvas').evaluate((canvas) => {
@@ -98,6 +99,7 @@ async function assertNoOverlap(page, firstSelector, secondSelector, label) {
 
 try {
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
+  debugPage = desktop
   await collectErrors(desktop, 'desktop')
   const response = await desktop.goto('http://127.0.0.1:4173/?q=low&capture=1', { waitUntil: 'domcontentloaded', timeout: 60000 })
   assert.ok(response?.ok(), `Desktop page did not load: ${response?.status()}`)
@@ -175,6 +177,7 @@ try {
   await desktop.close()
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
+  debugPage = mobile
   await collectErrors(mobile, 'mobile')
   const mobileResponse = await mobile.goto('http://127.0.0.1:4173/?q=low', { waitUntil: 'domcontentloaded', timeout: 60000 })
   assert.ok(mobileResponse?.ok(), `Mobile page did not load: ${mobileResponse?.status()}`)
@@ -233,6 +236,20 @@ try {
   console.log('Browser audit passed.')
 } catch (error) {
   await writeFile(`${resultDir}/browser-audit-failure.txt`, String(error?.stack || error))
+  if (debugPage) {
+    try {
+      const diagnostics = await debugPage.evaluate(() => ({
+        camera: window.__GARDEN_CAMERA_DEBUG__ || null,
+        signClick: window.__GARDEN_SIGN_CLICK__ || null,
+        arrivalText: document.querySelector('.garden-arrival')?.innerText || null,
+        hintText: document.querySelector('.scroll-hint')?.textContent || null,
+      }))
+      await writeFile(`${resultDir}/failure-state.json`, JSON.stringify(diagnostics, null, 2))
+      await saveCanvasFrame(debugPage, `${resultDir}/failure-view.png`)
+    } catch (captureError) {
+      await writeFile(`${resultDir}/failure-capture-error.txt`, String(captureError?.stack || captureError))
+    }
+  }
   throw error
 } finally {
   await browser.close()
