@@ -110,6 +110,7 @@ function DirectionBoard({ district, y }) {
 
   const visitGarden = (event) => {
     event.stopPropagation()
+    if (new URLSearchParams(window.location.search).get('capture') === '1') window.__GARDEN_SIGN_CLICK__ = district.key
     const target = districtCameraTarget(district)
     useValley.getState().set({
       teleportTarget: target,
@@ -130,8 +131,8 @@ function DirectionBoard({ district, y }) {
       onPointerOver={(event) => { event.stopPropagation(); showPointer() }}
       onPointerOut={(event) => { event.stopPropagation(); clearPointer() }}
     >
-      <mesh geometry={geometry} material={wood} onClick={visitGarden} />
-      <mesh position={[0, 0, 0.22]} material={face} onClick={visitGarden}>
+      <mesh geometry={geometry} material={wood} onPointerDown={visitGarden} />
+      <mesh position={[0, 0, 0.22]} material={face} onPointerDown={visitGarden}>
         <planeGeometry args={[4.38, 1.04]} />
       </mesh>
       <mesh position={[-1.82, 0, 0.22]}>
