@@ -228,6 +228,68 @@ function MainFarmLane() {
   return <mesh geometry={geometry} material={material} receiveShadow />
 }
 
+function makeFieldSoilGeometry(district, ground) {
+  const nx = Math.max(28, Math.round(district.width * 1.2))
+  const nz = Math.max(36, Math.round(district.depth * 1.2))
+  const positions = []
+  const indices = []
+  for (let iz = 0; iz <= nz; iz++) {
+    const z = -district.depth * 0.5 + (iz / nz) * district.depth
+    for (let ix = 0; ix <= nx; ix++) {
+      const x = -district.width * 0.5 + (ix / nx) * district.width
+      positions.push(x, heightAt(district.x + x, district.z + z) - ground + 0.022, z)
+      if (ix < nx && iz < nz) {
+        const a = iz * (nx + 1) + ix
+        const b = a + 1
+        const c = a + nx + 1
+        const d = c + 1
+        indices.push(a, c, b, c, d, b)
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  geometry.computeBoundingSphere()
+  return geometry
+}
+
+function makeFurrowGeometry(district, ground) {
+  const positions = []
+  const indices = []
+  const rowCount = district.rows - 1
+  const sideMargin = 1.25
+  const rowPitch = (district.width - sideMargin * 2) / district.rows
+  const segments = Math.max(48, Math.round(district.depth * 1.5))
+  const zStart = -district.depth * 0.5 + 1.6
+  const zEnd = district.depth * 0.5 - 1.6
+
+  for (let row = 0; row < rowCount; row++) {
+    const x = -district.width * 0.5 + sideMargin + rowPitch * (row + 1)
+    const base = positions.length / 3
+    for (let j = 0; j <= segments; j++) {
+      const z = zStart + (zEnd - zStart) * (j / segments)
+      const y = heightAt(district.x + x, district.z + z) - ground + 0.035
+      positions.push(x - 0.065, y, z, x + 0.065, y, z)
+      if (j < segments) {
+        const a = base + j * 2
+        const b = a + 1
+        const c = a + 2
+        const d = a + 3
+        indices.push(a, c, b, c, d, b)
+      }
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  geometry.computeBoundingSphere()
+  return geometry
+}
+
 function GardenBed({ district }) {
   const ground = heightAt(district.x, district.z)
   const innerSide = district.entrySide === 'east' ? 1 : -1
@@ -238,6 +300,8 @@ function GardenBed({ district }) {
   const pathLength = Math.hypot(dx, dz)
   const pathRotation = Math.atan2(-dz, dx)
 
+  const soilGeometry = useMemo(() => makeFieldSoilGeometry(district, ground), [district, ground])
+  const furrowGeometry = useMemo(() => makeFurrowGeometry(district, ground), [district, ground])
   const soil = useMemo(() => new THREE.MeshStandardMaterial({
     color: '#493b2e', roughness: 1,
   }), [])
@@ -264,20 +328,19 @@ function GardenBed({ district }) {
   return (
     <group>
       {/* Dark cultivated soil parcel. The individual flowers are planted as rows above it. */}
-      <mesh position={[district.x, ground - 0.035, district.z]} material={soil} receiveShadow>
-        <boxGeometry args={[width + 0.35, 0.07, depth + 0.35]} />
-      </mesh>
+      <mesh
+        position={[district.x, ground, district.z]}
+        geometry={soilGeometry}
+        material={soil}
+        receiveShadow
+      />
 
-      {/* Narrow parallel furrows between the planting rows, as seen in Dutch bulb fields. */}
-      {Array.from({ length: district.rows - 1 }, (_, row) => {
-        const x = x0 + rowPitch * (row + 1)
-        const y = heightAt(x, district.z) + 0.012
-        return (
-          <mesh key={row} position={[x, y, district.z]} material={furrow}>
-            <boxGeometry args={[0.11, 0.018, depth - 3.2]} />
-          </mesh>
-        )
-      })}
+      {/* One conforming mesh of parallel furrows follows the natural field surface. */}
+      <mesh
+        position={[district.x, ground, district.z]}
+        geometry={furrowGeometry}
+        material={furrow}
+      />
 
       {/* Tractor headlands and grass banks divide neighbouring rectangular parcels. */}
       <mesh position={[district.x, bankY, district.z - depth * 0.5 - 0.78]} material={headland}>
