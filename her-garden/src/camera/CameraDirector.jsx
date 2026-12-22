@@ -13,6 +13,7 @@ export default function CameraDirector() {
   const { camera, gl } = useThree()
   const focus = useValley(s => s.focus)
   const viewMode = useValley(s => s.viewMode)
+  const teleportTarget = useValley(s => s.teleportTarget)
   const focusTween = useRef()
   const state = useMemo(() => ({
     x: 0, z: 20, yaw: 0, yawTarget: 0, pitch: 0.18, pitchTarget: 0.18,
@@ -44,6 +45,32 @@ export default function CameraDirector() {
       focusTween.current = gsap.to(state, { focusTarget: 0, duration: 0.7, ease: 'power2.inOut' })
     }
   }, [focus])
+
+  useEffect(() => {
+    if (!teleportTarget) return
+    focusTween.current?.kill()
+    const tween = gsap.to(state, {
+      x: teleportTarget.x,
+      z: teleportTarget.z,
+      yaw: teleportTarget.yaw,
+      yawTarget: teleportTarget.yaw,
+      pitch: teleportTarget.pitch ?? 0.12,
+      pitchTarget: teleportTarget.pitch ?? 0.12,
+      zoom: teleportTarget.zoom ?? 8,
+      zoomTarget: teleportTarget.zoom ?? 8,
+      focusBlend: 0,
+      focusTarget: 0,
+      duration: 2.1,
+      ease: 'power3.inOut',
+      onComplete: () => {
+        useValley.getState().set({
+          teleportTarget: null,
+          selectedGarden: teleportTarget.gardenKey ?? null,
+        })
+      },
+    })
+    return () => tween.kill()
+  }, [teleportTarget])
 
   useEffect(() => {
     const el = gl.domElement
