@@ -1,8 +1,12 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { heightAt, PATH } from '../world/terrain'
 import { useValley } from '../store'
-import { GARDEN_DISTRICTS, SIGNPOST_HUB, districtDistance, districtEntrance, districtCameraTarget, curvedRowOffset } from './districts'
+import { GARDEN_DISTRICTS, SIGNPOST_HUB, districtDistance, districtEntrance, districtCameraTarget, curvedRowOffset, signboardTargets } from './districts'
+
+const CAPTURE_MODE = new URLSearchParams(window.location.search).get('capture') === '1'
+const SIGNBOARD_LEVELS = [5.2, 4.35, 3.5, 2.65, 1.8, 0.95]
 
 function arrowShape(direction) {
   const shape = new THREE.Shape()
@@ -93,6 +97,14 @@ function arrowTexture(district) {
 }
 
 function DirectionBoard({ district, y }) {
+  const groupRef = useRef(null)
+  useEffect(() => {
+    const group = groupRef.current
+    if (!group) return
+    signboardTargets.add(group)
+    return () => signboardTargets.delete(group)
+  }, [])
+
   const geometry = useMemo(() => arrowShape(district.direction), [district.direction])
   const texture = useMemo(() => arrowTexture(district), [district])
   const wood = useMemo(() => new THREE.MeshStandardMaterial({
@@ -109,7 +121,7 @@ function DirectionBoard({ district, y }) {
   }), [texture])
 
   return (
-    <group position={[0, y, 0.08]}>
+    <group ref={groupRef} position={[0, y, 0.08]}>
       <mesh geometry={geometry} material={wood} userData={{ gardenKey: district.key }} />
       <mesh position={[0, 0, 0.22]} material={face} userData={{ gardenKey: district.key }}>
         <planeGeometry args={[4.38, 1.04]} />
@@ -133,7 +145,7 @@ function MainSignpost() {
   const capMaterial = useMemo(() => new THREE.MeshStandardMaterial({
     color: '#d0ac70', roughness: 0.38, metalness: 0.55,
   }), [])
-  const levels = [5.2, 4.35, 3.5, 2.65, 1.8, 0.95]
+  const levels = SIGNBOARD_LEVELS
 
   return (
     <group position={[SIGNPOST_HUB.x, heightAt(SIGNPOST_HUB.x, SIGNPOST_HUB.z), SIGNPOST_HUB.z]}>
@@ -384,6 +396,23 @@ function GardenBed({ district }) {
 }
 
 export default function GardenDistricts() {
+  const { camera, size } = useThree()
+
+  useFrame(() => {
+    if (!CAPTURE_MODE) return
+    const rootY = heightAt(SIGNPOST_HUB.x, SIGNPOST_HUB.z)
+    const projected = {}
+    GARDEN_DISTRICTS.forEach((district, index) => {
+      const point = new THREE.Vector3(SIGNPOST_HUB.x, rootY + SIGNBOARD_LEVELS[index], SIGNPOST_HUB.z + 0.3)
+      point.project(camera)
+      projected[district.key] = {
+        x: (point.x * 0.5 + 0.5) * size.width,
+        y: (0.5 - point.y * 0.5) * size.height,
+      }
+    })
+    window.__GARDEN_SIGN_POSITIONS__ = projected
+  })
+
   return (
     <group>
       <MainFarmLane />
