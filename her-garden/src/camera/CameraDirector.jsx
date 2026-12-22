@@ -154,7 +154,9 @@ export default function CameraDirector() {
           const target = districtCameraTarget(district)
           useValley.getState().set({
             teleportTarget: target,
-            selectedGarden: null,
+            // Show the destination immediately; the camera continues its smooth
+            // arrival animation while the destination banner is already visible.
+            selectedGarden: district.key,
             viewMode: 'walk',
             focus: null,
             selectedRabbit: null,
