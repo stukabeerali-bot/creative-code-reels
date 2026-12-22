@@ -318,7 +318,6 @@ export const SPECIES = {
 SPECIES.redRose = { ...SPECIES.rose, name: 'Red rose', latin: 'Rosa', weight: 0.48, tints: ['#d51f32', '#a90f28', '#ef4050'] }
 SPECIES.blackRose = { ...SPECIES.rose, name: 'Black rose', latin: 'Rosa (dark cultivar)', weight: 0.22, tints: ['#4a1729', '#5b1d32', '#70243d'] }
 SPECIES.pinkRose = { ...SPECIES.rose, name: 'Pink rose', latin: 'Rosa', weight: 0.5, tints: ['#ffabc8', '#f47da9', '#ffd0df'] }
-SPECIES.whiteRose = { ...SPECIES.rose, name: 'White rose', latin: 'Rosa alba', weight: 0.5, tints: ['#fffefb', '#f5eee4', '#ffffff'] }
 SPECIES.whiteTulip = { ...SPECIES.tulip, name: 'White tulip', latin: 'Tulipa', weight: 0.42, tints: ['#fffdf2', '#f8f4e8', '#ffffff'] }
 SPECIES.pinkTulip = { ...SPECIES.tulip, name: 'Pink tulip', latin: 'Tulipa', weight: 0.46, tints: ['#f58caf', '#ffb2ca', '#df6c9b'] }
 
