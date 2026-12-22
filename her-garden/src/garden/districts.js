@@ -1,54 +1,45 @@
 import { PATH } from '../world/terrain.js'
 
-// The centre lane follows the original garden trail. Each destination is a
-// separate rectangular field, like the long parcel pattern of Dutch bulb farms.
+// Six separate flower parcels arranged around a central Dutch farm lane.
+// Each parcel has its own monoculture, curved crop rows, drainage edge and approach.
 export const SIGNPOST_HUB = { x: 0, z: 14 }
 
 export const GARDEN_DISTRICTS = [
   {
-    key: 'redRose',
-    title: 'Red Rose Garden',
-    signTitle: 'RED ROSE GARDEN',
-    x: -33, z: 19, width: 28, depth: 40,
-    rows: 16, plantSpacing: 0.84,
-    entrySide: 'east', direction: 'left',
-    color: '#913a45', text: '#fff8f3',
+    key: 'redRose', title: 'Red Rose Garden', signTitle: 'RED ROSE GARDEN',
+    x: -37, z: 22, width: 32, depth: 44, rows: 48, plantSpacing: 0.52,
+    rowAmplitude: 0.82, entrySide: 'east', direction: 'left',
+    color: '#963c48', text: '#fff8f3',
   },
   {
-    key: 'blackRose',
-    title: 'Black Rose Garden',
-    signTitle: 'BLACK ROSE GARDEN',
-    x: 33, z: 19, width: 28, depth: 40,
-    rows: 16, plantSpacing: 0.84,
-    entrySide: 'west', direction: 'right',
-    color: '#38313d', text: '#fff8f3',
+    key: 'blackRose', title: 'Black Rose Garden', signTitle: 'BLACK ROSE GARDEN',
+    x: 37, z: 22, width: 32, depth: 44, rows: 48, plantSpacing: 0.52,
+    rowAmplitude: 0.82, entrySide: 'west', direction: 'right',
+    color: '#3b2634', text: '#fff8f3',
   },
   {
-    key: 'pinkRose',
-    title: 'Pink Rose Garden',
-    signTitle: 'PINK ROSE GARDEN',
-    x: -33, z: -30, width: 28, depth: 40,
-    rows: 16, plantSpacing: 0.84,
-    entrySide: 'east', direction: 'left',
-    color: '#b45d7b', text: '#fff8fa',
+    key: 'pinkRose', title: 'Pink Rose Garden', signTitle: 'PINK ROSE GARDEN',
+    x: -37, z: -31, width: 32, depth: 44, rows: 48, plantSpacing: 0.52,
+    rowAmplitude: 0.82, entrySide: 'east', direction: 'left',
+    color: '#b85c7c', text: '#fff8fa',
   },
   {
-    key: 'whiteTulip',
-    title: 'White Tulip Garden',
-    signTitle: 'WHITE TULIP GARDEN',
-    x: 33, z: -30, width: 28, depth: 40,
-    rows: 24, plantSpacing: 0.66,
-    entrySide: 'west', direction: 'right',
-    color: '#e8dfcf', text: '#493941',
+    key: 'whiteRose', title: 'White Rose Garden', signTitle: 'WHITE ROSE GARDEN',
+    x: 37, z: -31, width: 32, depth: 44, rows: 48, plantSpacing: 0.52,
+    rowAmplitude: 0.82, entrySide: 'west', direction: 'right',
+    color: '#e6d9c6', text: '#493941',
   },
   {
-    key: 'pinkTulip',
-    title: 'Pink Tulip Garden',
-    signTitle: 'PINK TULIP GARDEN',
-    x: -33, z: -80, width: 28, depth: 40,
-    rows: 24, plantSpacing: 0.66,
-    entrySide: 'east', direction: 'left',
-    color: '#bd7294', text: '#fff8fa',
+    key: 'whiteTulip', title: 'White Tulip Garden', signTitle: 'WHITE TULIP GARDEN',
+    x: -37, z: -84, width: 32, depth: 44, rows: 56, plantSpacing: 0.46,
+    rowAmplitude: 0.92, entrySide: 'east', direction: 'left',
+    color: '#e9e0d1', text: '#493941',
+  },
+  {
+    key: 'pinkTulip', title: 'Pink Tulip Garden', signTitle: 'PINK TULIP GARDEN',
+    x: 37, z: -84, width: 32, depth: 44, rows: 56, plantSpacing: 0.46,
+    rowAmplitude: 0.92, entrySide: 'west', direction: 'right',
+    color: '#bf7395', text: '#fff8fa',
   },
 ]
 
@@ -58,6 +49,13 @@ export function districtEntrance(district) {
     x: district.x + (district.entrySide === 'east' ? halfWidth : -halfWidth),
     z: district.z,
   }
+}
+
+// The row curve is shared by the individual flower instances and the visible soil furrows.
+export function curvedRowOffset(u, row, amplitude = 0.82) {
+  const phase = row * 0.035
+  return Math.sin(u * Math.PI * 2 + phase) * amplitude
+    + Math.sin(u * Math.PI * 4 + phase * 0.55) * amplitude * 0.18
 }
 
 export function isInsideFlowerDistrict(x, z, margin = 0) {
@@ -85,25 +83,24 @@ function closestPathPoint(x, z) {
   return { point: best, t: bestT, distance: Math.sqrt(bestSq) }
 }
 
-// Approximate walking distance: along the central trail, plus the branch path
-// from the trail to the actual field entrance. Units are the garden's metres.
+// Approximate walking distance along the farm lane plus the branch to the field entrance.
 export function districtDistance(district) {
   const hub = closestPathPoint(SIGNPOST_HUB.x, SIGNPOST_HUB.z)
   const entrance = districtEntrance(district)
   const target = closestPathPoint(entrance.x, entrance.z)
   const alongTrail = Math.abs(target.t - hub.t) * PATH.getLength()
-  return Math.round(hub.distance + alongTrail + target.distance)
+  return Math.max(1, Math.round(hub.distance + alongTrail + target.distance))
 }
 
 export function districtCameraTarget(district) {
   const entrance = districtEntrance(district)
-  const insideSign = district.entrySide === 'east' ? -1 : 1
+  const inward = district.entrySide === 'east' ? -1 : 1
   return {
-    x: entrance.x + insideSign * 1.5,
+    x: entrance.x + inward * 2.6,
     z: district.z,
     yaw: district.entrySide === 'east' ? Math.PI / 2 : -Math.PI / 2,
-    zoom: 8.5,
-    pitch: 0.12,
+    zoom: 10.5,
+    pitch: 0.1,
     gardenKey: district.key,
     gardenTitle: district.title,
   }
