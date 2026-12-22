@@ -17,7 +17,7 @@ export default function CameraDirector() {
   const focusTween = useRef()
   const state = useMemo(() => ({
     x: 0, z: 20, yaw: 0, yawTarget: 0, pitch: 0.18, pitchTarget: 0.18,
-    zoom: 9, zoomTarget: 9, intro: 0, drag: null, keys: {},
+    zoom: 9, zoomTarget: 9, intro: 1, drag: null, keys: {},
     focusBlend: 0, focusTarget: 0,
     position: new THREE.Vector3(), look: new THREE.Vector3(),
     focusPosition: new THREE.Vector3(), focusLook: new THREE.Vector3(),
@@ -25,12 +25,19 @@ export default function CameraDirector() {
   }), [])
 
   useEffect(() => {
-    const tw = gsap.to(state, {
-      intro: 1, duration: 4.5, ease: 'power2.inOut', delay: 0.25,
-      onComplete: () => useValley.getState().set({ started: true }),
-    })
-    return () => tw.kill()
-  }, [])
+    // The camera controller mounts outside the asset-loading Suspense boundary.
+    // Start at the central signpost and make the controls available immediately.
+    const ground = heightAt(state.x, state.z)
+    const forwardX = -Math.sin(state.yaw)
+    const forwardZ = -Math.cos(state.yaw)
+    const eye = ground + 1.78
+    camera.up.set(0, 1, 0)
+    camera.position.set(state.x - forwardX * state.zoom, eye + Math.sin(state.pitch) * state.zoom, state.z - forwardZ * state.zoom)
+    camera.lookAt(state.x + forwardX * 7, eye - 0.25, state.z + forwardZ * 7)
+    state.position.copy(camera.position)
+    state.look.set(state.x + forwardX * 7, eye - 0.25, state.z + forwardZ * 7)
+    useValley.getState().set({ started: true })
+  }, [camera])
 
   useEffect(() => {
     focusTween.current?.kill()
