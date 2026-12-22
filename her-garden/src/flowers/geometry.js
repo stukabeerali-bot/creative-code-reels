@@ -140,11 +140,11 @@ export const SPECIES = {
       for (const [y, a] of [[0.3, 0.4], [0.5, 2.6], [0.66, 4.4]]) b.leaf(V(0.01, y, 0), V(Math.cos(a), 0.45, Math.sin(a)), 0.13, 0.045, C('#2f6e26'), 0.2, 0.25)
       for (let i = 0; i < 5; i++) b.petal(c.clone().add(V(0, -0.05, 0)), i * 1.257 + 0.3, -0.25, 0.06, 0.02, C('#3f7a2a'), { cup: 0.2, dark: 0.8, segU: 2, segV: 2 })
       const rings = [
-        [5, 1.42, 0.064, 0.056, 0.035, '#e95f86'],
-        [7, 1.16, 0.078, 0.064, 0.02, '#f0789b'],
-        [8, 0.88, 0.09, 0.074, 0.006, '#f58aa9'],
-        [8, 0.56, 0.098, 0.08, -0.01, '#f99fba'],
-        [6, 0.24, 0.092, 0.07, -0.024, '#ffc1d2'],
+        [5, 1.42, 0.064, 0.056, 0.035, '#fff4ed'],
+        [7, 1.16, 0.078, 0.064, 0.02, '#fff8f1'],
+        [8, 0.88, 0.09, 0.074, 0.006, '#fffaf5'],
+        [8, 0.56, 0.098, 0.08, -0.01, '#fff5f0'],
+        [6, 0.24, 0.092, 0.07, -0.024, '#fffdf9'],
       ]
       rings.forEach(([n, tilt, len, wid, dy, hex], r) => {
         const petalColor = C(hex)
@@ -157,7 +157,7 @@ export const SPECIES = {
           })
         }
       })
-      b.dome(c.clone().add(V(0, 0.015, 0)), 0.012, 0.012, C('#d84b76'), 6)
+      b.dome(c.clone().add(V(0, 0.015, 0)), 0.012, 0.012, C('#e8c2a8'), 6)
       return b.build()
     },
   },
@@ -316,8 +316,9 @@ export const SPECIES = {
 // Colour variants reuse the same carefully-built geometry while getting their own
 // instance tint and species identity in the flower discovery system.
 SPECIES.redRose = { ...SPECIES.rose, name: 'Red rose', latin: 'Rosa', weight: 0.48, tints: ['#d51f32', '#a90f28', '#ef4050'] }
-SPECIES.blackRose = { ...SPECIES.rose, name: 'Black rose', latin: 'Rosa (dark cultivar)', weight: 0.22, tints: ['#63243a', '#7b3048', '#542034'] }
-SPECIES.pinkRose = { ...SPECIES.rose, name: 'Pink rose', latin: 'Rosa', weight: 0.5, tints: ['#ff9fc4', '#f47da9', '#ffd0df'] }
+SPECIES.blackRose = { ...SPECIES.rose, name: 'Black rose', latin: 'Rosa (dark cultivar)', weight: 0.22, tints: ['#4a1729', '#5b1d32', '#70243d'] }
+SPECIES.pinkRose = { ...SPECIES.rose, name: 'Pink rose', latin: 'Rosa', weight: 0.5, tints: ['#ffabc8', '#f47da9', '#ffd0df'] }
+SPECIES.whiteRose = { ...SPECIES.rose, name: 'White rose', latin: 'Rosa alba', weight: 0.5, tints: ['#fffefb', '#f5eee4', '#ffffff'] }
 SPECIES.whiteTulip = { ...SPECIES.tulip, name: 'White tulip', latin: 'Tulipa', weight: 0.42, tints: ['#fffdf2', '#f8f4e8', '#ffffff'] }
 SPECIES.pinkTulip = { ...SPECIES.tulip, name: 'Pink tulip', latin: 'Tulipa', weight: 0.46, tints: ['#f58caf', '#ffb2ca', '#df6c9b'] }
 
