@@ -156,7 +156,6 @@ export default function CameraDirector() {
             teleportTarget: target,
             // Show the destination immediately; the camera continues its smooth
             // arrival animation while the destination banner is already visible.
-            selectedGarden: district.key,
             viewMode: 'walk',
             focus: null,
             selectedRabbit: null,
