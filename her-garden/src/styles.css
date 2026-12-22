@@ -347,3 +347,47 @@ canvas { display: block; touch-action: none; }
 @media (prefers-reduced-motion: reduce) {
   .pill { transition: none; }
 }
+
+
+/* Small destination toast after choosing an arrow sign. */
+.garden-arrival {
+  position: fixed;
+  z-index: 19;
+  top: max(78px, calc(env(safe-area-inset-top) + 70px));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  max-width: calc(100vw - 28px);
+  padding: 9px 13px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255,255,255,.42);
+  border-radius: 999px;
+  background: rgba(26, 42, 30, .78);
+  color: #fffaf4;
+  font: 600 12px/1.25 var(--sans);
+  text-shadow: none;
+  text-align: center;
+  box-shadow: 0 8px 26px rgba(0,0,0,.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+.garden-arrival .pill {
+  min-height: 31px;
+  padding: 0 10px;
+  border-color: rgba(255,255,255,.32);
+  background: rgba(255,255,255,.14);
+  font-size: 10px;
+}
+@media (max-width: 640px) {
+  .garden-arrival {
+    top: max(58px, calc(env(safe-area-inset-top) + 52px));
+    gap: 5px;
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+  .garden-arrival .pill { min-height: 28px; }
+}
