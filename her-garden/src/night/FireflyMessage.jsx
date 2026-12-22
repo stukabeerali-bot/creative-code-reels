@@ -39,7 +39,7 @@ export default function FireflyMessage() {
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
       const mat = new THREE.PointsMaterial({
         color: '#ffe7a1',
-        size: 0.045,
+        size: 3.2,
         sizeAttenuation: false,
         transparent: true,
         opacity: 0,
