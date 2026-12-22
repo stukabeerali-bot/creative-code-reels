@@ -99,7 +99,19 @@ export default function CameraDirector() {
 
     const onMove = e => {
       const drag = state.drag
-      if (!drag) return
+      if (!drag) {
+        if (useValley.getState().viewMode === 'walk') {
+          const rect = el.getBoundingClientRect()
+          state.ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
+          state.ray.setFromCamera(state.ndc, camera)
+          const overBoard = state.ray.intersectObjects(scene.children, true)
+            .some((hit) => hit.object.userData?.gardenKey)
+          document.body.style.cursor = overBoard ? 'pointer' : ''
+        } else {
+          document.body.style.cursor = ''
+        }
+        return
+      }
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y
       if (drag.mode === 'look') {
         state.yawTarget = drag.yaw - dx * 0.004
@@ -190,6 +202,7 @@ export default function CameraDirector() {
       }
     }
     const onContextMenu = e => e.preventDefault()
+    const onLeave = () => { document.body.style.cursor = '' }
     const onKeyDown = e => {
       const key = e.key.toLowerCase()
       state.keys[key] = true
@@ -207,6 +220,7 @@ export default function CameraDirector() {
     el.addEventListener('pointercancel', onUp)
     el.addEventListener('wheel', onWheel, { passive: true })
     el.addEventListener('contextmenu', onContextMenu)
+    el.addEventListener('pointerleave', onLeave)
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', clearInput)
@@ -217,6 +231,7 @@ export default function CameraDirector() {
       el.removeEventListener('pointercancel', onUp)
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('contextmenu', onContextMenu)
+      el.removeEventListener('pointerleave', onLeave)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', clearInput)
