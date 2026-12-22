@@ -1,4 +1,4 @@
-import { PATH } from '../world/terrain'
+import { PATH } from '../world/terrain.js'
 
 // The centre lane follows the original garden trail. Each destination is a
 // separate rectangular field, like the long parcel pattern of Dutch bulb farms.
