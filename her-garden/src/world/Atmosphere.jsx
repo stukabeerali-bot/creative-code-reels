@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { rng } from './terrain'
 import { windUniforms } from '../shaders/wind'
-import { SUN } from './Landscape'
 
 const camU = { uCam: { value: new THREE.Vector3() } }
 
@@ -56,8 +55,8 @@ export function DriftingPetals({ count = 160 }) {
     ig.instanceCount = count
     const m = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
-      uniforms: { ...camU, uTime: windUniforms.uTime, uSun: { value: SUN } },
-      vertexShader: `uniform vec3 uCam; uniform float uTime; attribute vec4 aSeed; attribute vec3 aCol; varying vec3 vCol;
+      uniforms: { ...camU, uTime: windUniforms.uTime },
+      vertexShader: `uniform vec3 uCam; uniform float uTime; attribute vec4 aSeed; attribute vec3 aCol; varying vec3 vCol; varying vec2 vU;
         mat3 rot(vec3 a){ float cx=cos(a.x),sx=sin(a.x),cy=cos(a.y),sy=sin(a.y),cz=cos(a.z),sz=sin(a.z);
           return mat3(cy*cz, cy*sz, -sy, sx*sy*cz-cx*sz, sx*sy*sz+cx*cz, sx*cy, cx*sy*cz+sx*sz, cx*sy*sz-sx*cz, cx*cy); }
         void main(){
@@ -66,40 +65,15 @@ export function DriftingPetals({ count = 160 }) {
           c.x += sin(t * 0.9 + aSeed.w * 20.0) * 0.8;
           c = mod(c - uCam + vec3(15.0, 2.0, 15.0), vec3(30.0, 12.0, 30.0)) + uCam - vec3(15.0, 2.0, 15.0);
           vec3 p = rot(vec3(t * 1.7 + aSeed.w * 9.0, t * 1.1 + aSeed.w * 4.0, t * 0.7)) * position;
-          vCol = aCol * (0.75 + 0.25 * sin(t * 2.0 + aSeed.w * 30.0));
+          vU = uv; vCol = aCol * (0.75 + 0.25 * sin(t * 2.0 + aSeed.w * 30.0));
+          if (distance(c, uCam) < 1.6) p = vec3(0.0);
           gl_Position = projectionMatrix * viewMatrix * vec4(c + p, 1.0);
         }`,
-      fragmentShader: `varying vec3 vCol; void main(){ gl_FragColor = vec4(vCol, 1.0); }`,
+      fragmentShader: `varying vec3 vCol; varying vec2 vU; void main(){ vec2 q = vU * 2.0 - 1.0; if (dot(q, q) > 1.0) discard; gl_FragColor = vec4(vCol, 1.0); }`,
     })
     const o = new THREE.Mesh(ig, m)
     o.frustumCulled = false
     return o
   }, [count])
   return <primitive object={mesh} />
-}
-
-/** soft slanted shafts of sunlight that drift across the valley */
-export function LightRays() {
-  const mat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-        uniforms: { uTime: windUniforms.uTime },
-        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: `uniform float uTime; varying vec2 vUv;
-          void main(){
-            float band = 0.0;
-            for (int i = 0; i < 4; i++) { float f = float(i); band += smoothstep(0.08, 0.0, abs(fract(vUv.x * 1.3 + f * 0.27 + sin(uTime * 0.05 + f) * 0.05) - 0.5)) * (0.5 + 0.5 * sin(uTime * 0.3 + f * 2.0)); }
-            float a = band * smoothstep(0.0, 0.45, vUv.y) * smoothstep(1.0, 0.6, vUv.y) * smoothstep(0.0, 0.3, vUv.x) * smoothstep(1.0, 0.7, vUv.x) * 0.012;
-            gl_FragColor = vec4(vec3(1.0, 0.92, 0.72) * a, 1.0);
-          }`,
-      }),
-    []
-  )
-  const rays = useMemo(() => [[-6, 9, 8], [5, 9, -20], [-4, 10, -48], [3, 10, -74]], [])
-  return rays.map((p, i) => (
-    <mesh key={i} position={p} rotation={[0, 0.3, 0.55]} material={mat}>
-      <planeGeometry args={[26, 22]} />
-    </mesh>
-  ))
 }

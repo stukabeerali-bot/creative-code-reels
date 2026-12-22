@@ -5,6 +5,7 @@
     "start": "npm install && vite --open",
     "dev": "vite",
     "build": "vite build",
+    "test": "node --test",
     "build:single": "vite build --mode single --outDir dist-single",
     "preview": "vite preview"
   },

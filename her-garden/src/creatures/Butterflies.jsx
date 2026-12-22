@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { heightAt, rng, PATH } from '../world/terrain'
+import { heightAt, rng } from '../world/terrain'
 import { live } from '../store'
 
 // CPU copy of the GPU wind (shaders/wind.js) so a landed butterfly rides its swaying flower
@@ -77,7 +77,7 @@ function Butterfly({ seed, home }) {
   }, [])
   const st = useMemo(() => {
     const R = rng(seed * 13 + 1)
-    const start = PATH.getPointAt(home)
+    const start = { x: Math.cos(home * 6.283) * 9, z: Math.sin(home * 6.283) * 9 }
     return {
       R, state: 'fly', timer: 4 + R() * 8, pos: new THREE.Vector3(start.x + (R() - 0.5) * 10, heightAt(start.x, start.z) + 1.5, start.z + (R() - 0.5) * 10),
       vel: new THREE.Vector3(R() - 0.5, 0, R() - 0.5), target: new THREE.Vector3(), flower: null, phase: R() * 10,
@@ -97,12 +97,12 @@ function Butterfly({ seed, home }) {
       return
     }
     const a = st.R() * Math.PI * 2, d = 2 + st.R() * 10
-    const x = c.x + Math.cos(a) * d, z = c.z - 3 + Math.sin(a) * d
+    const x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d
     st.target.set(x, heightAt(x, z) + 0.7 + st.R() * 1.1, z)
   }
 
   useFrame((_, dtRaw) => {
-    const dt = Math.min(dtRaw, 0.05), t = live.time
+    const dt = Math.max(0, Math.min(dtRaw, 0.05)), t = live.time
     st.timer -= dt
     if (st.state === 'fly' || st.state === 'approach') {
       // butterflies left far behind re-enter from just ahead of the viewer, out of sight
@@ -123,7 +123,7 @@ function Butterfly({ seed, home }) {
         for (let i = 0; i < 160 && heads.length; i++) {
           const h = heads[Math.floor(st.R() * heads.length)]
           const d = Math.hypot(h.x - st.pos.x, h.z - st.pos.z)
-          if (d < bd && h.type !== 'lavender') { bd = d; best = h }
+          if (d < bd && h.type) { bd = d; best = h }
         }
         if (best) { st.flower = best; st.state = 'approach' } else st.timer = 3
       }
@@ -172,8 +172,8 @@ function Butterfly({ seed, home }) {
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.45, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.6 }), [tex])
   return (
     <group ref={root} scale={st.size * 1.15}>
-      <group ref={lw}><mesh geometry={wingGeo} material={mat} scale={[0.5, 1, 0.5]} castShadow /></group>
-      <group ref={rw}><mesh geometry={wingGeo} material={mat} scale={[-0.5, 1, 0.5]} castShadow /></group>
+      <group ref={lw}><mesh geometry={wingGeo} material={mat} scale={[0.5, 1, 0.5]} /></group>
+      <group ref={rw}><mesh geometry={wingGeo} material={mat} scale={[-0.5, 1, 0.5]} /></group>
       <mesh ref={body} rotation-x={Math.PI / 2}>
         <capsuleGeometry args={[0.035, 0.32, 4, 8]} />
         <meshStandardMaterial color="#2a2018" roughness={0.8} />

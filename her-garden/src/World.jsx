@@ -1,100 +1,105 @@
-import { useFrame } from '@react-three/fiber'
-import { EffectComposer, Bloom, Vignette, DepthOfField } from '@react-three/postprocessing'
-import { useRef } from 'react'
-import { Terrain, Grass, SpriteFlowers, LeafSprites, SpriteScale, Sky, Clouds, SUN, FOG } from './world/Landscape'
-import { Pollen, DriftingPetals, LightRays } from './world/Atmosphere'
-import Flowers from './flowers/Flowers'
-import PhotoFlowers from './garden/PhotoFlowers'
-import Butterflies from './creatures/Butterflies'
-import Rabbits from './creatures/Rabbits'
-import CameraDirector from './camera/CameraDirector'
+import { useEffect, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
+import * as THREE from 'three'
 import { windUniforms } from './shaders/wind'
-import { live } from './store'
-import { REEL, reel, tod } from './night/tod'
+import { live, useGarden, TIMES } from './store'
+import { REEL, QUALITY, params } from './config'
+import { tod, setTod, SUN } from './night/tod'
 import { NightGrade } from './night/NightGrade'
 import Fireflies from './night/Fireflies'
-import NightFlowers from './night/NightFlowers'
-import FireflyHearts from './night/FireflyHearts'
-import DayNightFlowers from './night/DayNightFlowers'
-import RealGrass from './night/RealGrass'
-import { ReelDriver, ReelCamera, updateOverlay } from './night/Reel'
-import * as THREE from 'three'
+import FireflyWords from './night/FireflyWords'
+import Moonflowers from './night/Moonflowers'
+import { Sky, Clouds } from './world/Sky'
+import { Ground } from './world/Ground'
+import Grass from './world/Grass'
+import Flowers from './world/Flowers'
+import Countryside from './world/Countryside'
+import Signpost from './world/Signpost'
+import { Pollen, DriftingPetals } from './world/Atmosphere'
+import Rabbits from './creatures/Rabbits'
+import Butterflies from './creatures/Butterflies'
+import Bursts from './effects/Bursts'
+import Controller from './camera/Controller'
+import { ReelDriver, ReelCamera } from './reel/Reel'
+import { reel } from './reel/path'
+import { setNightMix } from './audio/ambience'
 
-const QUALITY = {
-  low: { flowers: 0.45, grass: 60000, sprites: 160000, leaves: 90000, butterflies: 14, shadows: 1024, dof: false },
-  medium: { flowers: 0.7, grass: 100000, sprites: 260000, leaves: 160000, butterflies: 18, shadows: 2048, dof: false },
-  high: { flowers: 1, grass: 140000, sprites: 380000, leaves: 240000, butterflies: 24, shadows: 2048, dof: true },
-}
+const SKY_DAY = new THREE.Color('#d8e8ff'), SKY_SET = new THREE.Color('#ffc9a0'), SKY_NIGHT = new THREE.Color('#aebdff')
 
+/** advances time, eases day -> sunset -> night, and keeps the lights and fog in step */
 function Clock() {
+  const hemi = useRef(), sun = useRef()
+  const scene = useThree((s) => s.scene)
   useFrame((_, dt) => {
-    live.time = REEL ? 40 + reel.t : live.time + Math.min(dt, 0.05)   // reel mode: time comes from the frame number
+    live.time = REEL ? 40 + reel.t : live.time + Math.min(dt, 0.05)
     windUniforms.uTime.value = live.time
-    if (REEL) updateOverlay(reel.t)
+    const { time, mode } = useGarden.getState()
+    if (!REEL) {
+      const want = TIMES.indexOf(time)
+      const step = Math.min(dt, 0.25) * 0.55
+      if (tod.value !== want) setTod(tod.value + THREE.MathUtils.clamp(want - tod.value, -step, step))
+    }
+    const d = tod.uDusk.value, n = tod.uNight.value
+    hemi.current.color.copy(SKY_DAY).lerp(SKY_SET, d).lerp(SKY_NIGHT, n)
+    sun.current.position.copy(SUN).multiplyScalar(60)
+    sun.current.color.set('#fff2dc').lerp(SKY_SET, d).lerp(SKY_NIGHT, n)
+    sun.current.intensity = 1.7 * (1 - 0.25 * n)
+    const far = mode === 'aerial' || REEL
+    tod.uFogRange.value.set(far ? 130 : 55, far ? 620 : 420)
+    scene.fog.color.copy(tod.uFog.value)
+    scene.fog.near = tod.uFogRange.value.x
+    scene.fog.far = tod.uFogRange.value.y
+    setNightMix(n)
   }, -10)
-  return null
-}
-
-const SUNSET_C = new THREE.Color('#ff7a4a'), MOON_C = new THREE.Color('#bcd0ff')
-/** warm sun whose shadow frustum follows the camera (rabbits and butterflies cast soft shadows) */
-function Sun({ mapSize }) {
-  const light = useRef()
-  useFrame(({ camera }) => {
-    const l = light.current
-    if (!l) return
-    l.target.position.set(camera.position.x, camera.position.y - 1, camera.position.z - 6)
-    l.position.copy(l.target.position).addScaledVector(SUN, 40)
-    l.target.updateMatrixWorld()
-    const n = tod.uNight.value, d = tod.uDusk.value
-    l.intensity = 2.3 * (1 - 0.35 * d) * (1 - 0.25 * n)
-    l.color.set('#ffb877').lerp(SUNSET_C, d).lerp(MOON_C, n)
-  })
   return (
-    <directionalLight
-      ref={light} intensity={2.3} color="#ffb877" castShadow
-      shadow-mapSize={[mapSize, mapSize]} shadow-bias={-0.0004} shadow-normalBias={0.02}
-      shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} shadow-camera-near={1} shadow-camera-far={90}
-    />
+    <>
+      <fog attach="fog" args={['#cfe2f2', 55, 420]} />
+      <hemisphereLight ref={hemi} args={['#d8e8ff', '#5d7a3a', 1.5]} />
+      <directionalLight ref={sun} intensity={1.7} />
+    </>
   )
 }
 
-const FX = new URLSearchParams(window.location.search).get('fx') !== '0' // ?fx=0 turns off post effects (debugging)
+function Ready() {
+  useEffect(() => { useGarden.setState({ ready: true }) }, [])
+  return null
+}
 
-export default function World({ quality = 'high' }) {
-  const q = QUALITY[quality] || QUALITY.high
+/** pollen and falling petals belong to the walking view, not the aerial map */
+function Airborne() {
+  const map = useGarden((s) => s.mode === 'aerial')
+  return <group visible={!map}><Pollen count={900} /><DriftingPetals count={120} /></group>
+}
+
+export default function World() {
+  const q = QUALITY
   return (
     <>
       <Clock />
-      <SpriteScale />
-      <fog attach="fog" args={[FOG.color, FOG.near, FOG.far]} />
-      <hemisphereLight args={['#ffd9b4', '#4f6a2a', 1.05]} />
-      <Sun mapSize={q.shadows} />
+      {REEL ? <><ReelDriver /><ReelCamera /></> : <Controller />}
       <Sky />
       <Clouds />
-      <Terrain />
-      <Grass count={REEL ? Math.round(q.grass * 0.5) : q.grass} />
-      {REEL && !location.search.includes('nog') && <RealGrass />}
-      <LeafSprites count={q.leaves} />
-      <SpriteFlowers count={q.sprites} />
-      {/* hand-built 3D species are now a supporting cast; the photo library leads */}
-      {!REEL && <Flowers density={q.flowers * 0.5} />}
-      <PhotoFlowers quality={quality} />
-      {!REEL && <Rabbits />}
-      {!location.search.includes('nob') && <Butterflies count={q.butterflies} />}
-      <Pollen />
-      <DriftingPetals />
-      <LightRays />
-      {REEL ? <><ReelDriver /><ReelCamera /></> : <CameraDirector />}
-      {REEL && <DayNightFlowers />}
-      <NightFlowers />
+      <Ground size={q.ground} />
+      <Grass count={q.grass} />
+      <Flowers step={q.step} msaa={q.msaa > 0} />
+      <Countryside />
+      <Signpost />
+      <Rabbits count={q.rabbits} />
+      <Butterflies count={q.butterflies} />
+      <Airborne />
+      <Moonflowers />
       <Fireflies />
-      {REEL && <FireflyHearts />}
-      {FX && <EffectComposer multisampling={4}>
-        {q.dof ? <DepthOfField worldFocusDistance={4.5} worldFocusRange={9} bokehScale={2.2} /> : <></>}
-        <NightGrade />
-        <Bloom mipmapBlur luminanceThreshold={0.82} luminanceSmoothing={0.25} intensity={0.45} radius={0.65} />
-        <Vignette eskil={false} offset={0.35} darkness={0.42} />
-      </EffectComposer>}
+      <FireflyWords />
+      <Bursts />
+      <Ready />
+      {params.get('fx') !== '0' && (
+        <EffectComposer multisampling={q.msaa}>
+          <NightGrade />
+          <Bloom mipmapBlur luminanceThreshold={0.93} luminanceSmoothing={0.15} intensity={0.5} radius={0.6} />
+          <Vignette eskil={false} offset={0.35} darkness={0.35} />
+        </EffectComposer>
+      )}
     </>
   )
 }

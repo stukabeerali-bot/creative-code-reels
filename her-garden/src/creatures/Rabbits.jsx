@@ -1,8 +1,10 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { heightAt, rng, PATH, distToPath } from '../world/terrain'
+import { heightAt, rng } from '../world/terrain'
+import { GARDENS, toWorld } from '../world/layout'
 import { live } from '../store'
+import { sm } from '../night/tod'
 
 const FURS = [
   { fur: '#f4f1ea', belly: '#ffffff', ear: '#f2b8c0' }, // white
@@ -15,64 +17,46 @@ const FURS = [
  * A procedurally rigged rabbit: body / head / ears / legs / tail are nested pivots animated
  * by a small behaviour state machine: sit, look around, twitch ears, sniff, hop, hide.
  */
-function Rabbit({ seed, t0 }) {
+function Rabbit({ seed, home }) {
   const R = useMemo(() => rng(seed * 31 + 5), [seed])
   const fur = FURS[seed % FURS.length]
   const r = useRef({})
   const ref = (k) => (o) => (r.current[k] = o)
   const st = useMemo(() => {
-    const p = PATH.getPointAt(t0), tan = PATH.getTangentAt(t0)
-    const side = (seed % 2 ? 1 : -1) * (1.2 + R() * 3.2)
-    const x = p.x - tan.z * side, z = p.z + tan.x * side
+    const [x, z] = home
     return {
-      x, z, yaw: R() * Math.PI * 2, state: 'sit', timer: 1 + R() * 3, hops: 0, hopT: 0,
+      x, z, yaw: R() * Math.PI * 2, state: 'sit', timer: 1 + R() * 3, hopT: 0, joy: 0,
       from: new THREE.Vector2(x, z), to: new THREE.Vector2(x, z), goal: new THREE.Vector2(x, z),
       headYaw: 0, headYawT: 0, headPitch: 0, headPitchT: 0, earL: 0, earR: 0, earT: 0, sniff: 0, home: new THREE.Vector2(x, z),
-      hopLen: 0.55 + R() * 0.3, pace: 0.42 + R() * 0.12, scale: 1.15 + R() * 0.3, t0,
+      hopLen: 0.45 + R() * 0.3, pace: 0.42 + R() * 0.12, scale: 1.45 + R() * 0.3,
     }
-  }, [seed, t0, R])
+  }, [seed, home, R])
+
+  useEffect(() => {
+    const me = {
+      centre: new THREE.Vector3(),
+      react: () => { st.joy = 2.4; st.state = 'sit'; st.timer = 3 },
+    }
+    st.me = me
+    live.rabbits.add(me)
+    return () => live.rabbits.delete(me)
+  }, [st])
 
   const pickGoal = () => {
-    // sometimes slip behind a dense clump of tall flowers (away from the viewer) to hide
-    if (R() < 0.3) {
-      let best = null, bd = 6
-      const heads = live.flowerHeads
-      for (let i = 0; i < 300 && heads.length; i++) {
-        const h = heads[Math.floor(R() * heads.length)]
-        if (h.type !== 'sunflower' && h.type !== 'cosmos' && h.type !== 'lavender' && h.type !== 'iris') continue
-        const d = Math.hypot(h.x - st.x, h.z - st.z)
-        if (d < bd && d > 1) { bd = d; best = h }
-      }
-      if (best) {
-        st.hiding = true
-        st.goal.set(best.x, best.z - 0.6) // just beyond the clump, as seen from the path
-        return
-      }
-    }
-    st.hiding = false
-    // otherwise hop between flowers, often out onto the open path where they are easy to see
-    let gx, gz
-    if (R() < 0.4) {
-      const p = PATH.getPointAt(Math.min(1, Math.max(0, st.t0 + (R() - 0.5) * 0.03)))
-      gx = p.x + (R() - 0.5) * 0.8; gz = p.z + (R() - 0.5) * 2
-    } else {
-      const a = R() * Math.PI * 2, d = 1.5 + R() * 3.5
-      gx = st.home.x + Math.cos(a) * d; gz = st.home.y + Math.sin(a) * d
-      if (distToPath(gx, gz) > 6) { gx = st.home.x; gz = st.home.y }
-    }
-    st.goal.set(gx, gz)
+    const a = R() * Math.PI * 2, d = 0.5 + R() * 1.6
+    st.goal.set(st.home.x + Math.cos(a) * d, st.home.y + Math.sin(a) * d)
   }
 
-  useFrame((_, dtRaw) => {
-    const dt = Math.min(dtRaw, 0.05), t = live.time, o = r.current
+  useFrame(({ camera }, dtRaw) => {
+    const dt = Math.max(0, Math.min(dtRaw, 0.05)), t = live.time, o = r.current
     if (!o.root) return
     st.timer -= dt
     let bodyPitch = 0, lift = 0, legF = 0, legB = 0, breathe = Math.sin(t * 2.4 + seed) * 0.015
 
-    if (st.state === 'sit' || st.state === 'look' || st.state === 'sniff' || st.state === 'hide') {
+    if (st.state === 'sit' || st.state === 'look' || st.state === 'sniff') {
       if (st.timer < 0) {
         const roll = R()
-        if (st.state === 'hide' || roll < 0.35) {
+        if (roll < 0.35) {
           pickGoal()
           st.state = 'turn'
         } else if (roll < 0.65) {
@@ -86,7 +70,6 @@ function Rabbit({ seed, t0 }) {
           st.state = 'sit'
           st.timer = 1.5 + R() * 3
         }
-        if (st.hiding && st.state === 'turn') {}
       }
       st.headPitchT = st.state === 'sniff' ? 0.55 : 0
       if (st.state !== 'look') st.headYawT *= 0.98
@@ -121,9 +104,8 @@ function Rabbit({ seed, t0 }) {
       if (k >= 1) {
         const left = Math.hypot(st.goal.x - st.x, st.goal.y - st.z)
         if (left < 0.25) {
-          st.state = st.hiding ? 'hide' : 'sit'
-          st.timer = st.hiding ? 4 + R() * 5 : 1.5 + R() * 3
-          if (!st.hiding) st.home.set(THREE.MathUtils.lerp(st.home.x, st.x, 0.3), THREE.MathUtils.lerp(st.home.y, st.z, 0.3))
+          st.state = 'sit'
+          st.timer = 1.5 + R() * 3
         } else {
           // short pause between hops, then the next one
           st.state = 'pause'
@@ -134,13 +116,31 @@ function Rabbit({ seed, t0 }) {
       if (st.timer < 0) st.state = 'turn'
     }
 
+    // a visitor nearby: turn and look at them
+    const cam = camera.position, toX = cam.x - st.x, toZ = cam.z - st.z, away = Math.hypot(toX, toZ)
+    let spin = 0
+    if (away < 4 && st.state !== 'hop' && st.state !== 'turn') {
+      const d = Math.atan2(Math.sin(Math.atan2(toX, toZ) - st.yaw), Math.cos(Math.atan2(toX, toZ) - st.yaw))
+      st.yaw += d * Math.min(1, dt * 2)
+      st.headYawT = 0
+    }
+    // tapped: happy jumps with a twirl
+    if (st.joy > 0) {
+      st.joy -= dt
+      const k = (2.4 - st.joy) % 0.8 / 0.8
+      lift = Math.sin(Math.PI * k) * 0.38
+      legB = Math.sin(Math.PI * k) * 1.2
+      st.earT = Math.sin(t * 18) * 0.4
+      spin = st.joy > 1.6 ? sm(0, 0.8, 2.4 - st.joy) * Math.PI * 2 : 0
+    }
     st.headYaw += (st.headYawT - st.headYaw) * Math.min(1, dt * 3)
     st.headPitch += (st.headPitchT - st.headPitch) * Math.min(1, dt * 4)
     st.earL += (st.earT + Math.sin(t * 0.7 + seed) * 0.05 - st.earL) * Math.min(1, dt * 6)
     st.earR += (-st.earT * 0.6 + Math.sin(t * 0.9 + seed * 2) * 0.05 - st.earR) * Math.min(1, dt * 5)
 
     o.root.position.set(st.x, heightAt(st.x, st.z) + lift, st.z)
-    o.root.rotation.y = st.yaw
+    o.root.rotation.y = st.yaw + spin
+    st.me?.centre.set(st.x, 0.25 * st.scale + lift, st.z)
     o.body.rotation.x = -bodyPitch
     o.body.scale.set(1 + breathe, 1 + breathe, 1)
     o.head.rotation.set(st.headPitch * 0.8 + (st.state === 'look' ? -0.1 : 0), st.headYaw, 0)
@@ -163,7 +163,7 @@ function Rabbit({ seed, t0 }) {
     nose: new THREE.MeshStandardMaterial({ color: '#e5858f', roughness: 0.5 }),
     tail: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }),
   }), [fur])
-  const S = (props) => <mesh castShadow {...props}><sphereGeometry args={[1, 16, 12]} /></mesh>
+  const S = (props) => <mesh {...props}><sphereGeometry args={[1, 16, 12]} /></mesh>
 
   return (
     <group ref={ref('root')} scale={st.scale}>
@@ -215,6 +215,11 @@ function Rabbit({ seed, t0 }) {
   )
 }
 
-export default function Rabbits({ count = 9 }) {
-  return Array.from({ length: count }, (_, i) => <Rabbit key={i} seed={i + 1} t0={0.04 + (i / count) * 0.9} />)
+// two on the plaza lawn, then pairs beside the garden gates
+export const RABBIT_HOMES = [[-3.4, -1.6], [3.6, 0.8]]
+for (const g of GARDENS) RABBIT_HOMES.push(toWorld(g, 9.9, 2.3))
+RABBIT_HOMES.push([-5, 5.5], [5.4, -5], [0.5, -8.6])
+
+export default function Rabbits({ count = 11 }) {
+  return RABBIT_HOMES.slice(0, count).map((home, i) => <Rabbit key={i} seed={i + 1} home={home} />)
 }

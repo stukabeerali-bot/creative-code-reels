@@ -1,47 +1,37 @@
 import '@fontsource/jetbrains-mono/400.css'
-import { SCENE_H } from './tod'
+import { SCENE_H, MESSAGE } from '../config'
 
 // the code that types itself under the scene, each file timed to what is on screen
 const SNIPS = [
-  { file: 'camera.js', t0: 0.2, t1: 4.3, code: `// spiral down from the sky into her garden
-const k = 1 - ease(t / 4.6);
-const angle = 1.35 * k * k;
-const back = fwd.clone().multiplyScalar(-30 * k)
-  .applyAxisAngle(UP, angle);
-camera.position.copy(walk).add(back)
-  .setY(eye + 19 * k);
-camera.lookAt(mix(farAhead, flowers, ease(t)));` },
-  { file: 'meadow.js', t0: 4.5, t1: 7.4, code: `// 200,000 blades of grass, grown in tufts
-for (const tuft of tufts(200000)) {
-  blade.height = tuft.h * rand(0.55, 1.15);
-  blade.lean   = rand(0.15, 0.7);     // curls over
-  blade.colour = pick(fresh, yellowGreen, straw);
-}
-// orbit the bouquet: the camera circles it
-camera.position.copy(bouquet).add(r.applyAxisAngle(UP, a));` },
-  { file: 'flowers.glsl', t0: 7.6, t1: 11.2, code: `// 950 real flowers, each with a glowing night twin
+  { file: 'gardens.js', t0: 0.2, t1: 4.6, code: `// six gardens around one signpost
+for (const garden of GARDENS) {
+  for (const row of rowOffsets()) {
+    const [x, z] = toWorld(garden, u, row);
+    flowers.push({ x, z, garden });
+  }
+}` },
+  { file: 'curve.js', t0: 4.8, t1: 7.4, code: `// long rows that flow into the distance
+const bend = garden.bend * Math.sin((u - 11) * 0.11);
+const across = row + bend;
+x = dir.x * u - dir.z * across;
+z = dir.z * u + dir.x * across;` },
+  { file: 'flowers.glsl', t0: 7.6, t1: 11.2, code: `// every flower has a glowing night twin
 vec4 day   = texture2D(atlas, uvDay);
 vec4 night = texture2D(atlas, uvNight);
-// every flower changes at its own moment
 float k = smoothstep(0.0, 1.0,
-          (uNight - 0.15 - seed * 0.45) / 0.3);
-vec3 col = mix(day.rgb * goldenHour,
-               night.rgb * (1.0 + 2.2 * uNight), k);` },
-  { file: 'sky.glsl', t0: 11.4, t1: 14.0, code: `// sunset -> night: stars and a rising moon
-vec3 sky = mix(goldenSky, sunsetSky, uDusk);
-sky = mix(sky, nightSky, uNight);
-float star = step(0.9965, hash(floor(dir * 320.0)));
-float moon = smoothstep(0.99955, 0.99962, dot(dir, uMoon));
-sky += star * 4.0 + moon * moonColour;` },
-  { file: 'fireflies.js', t0: 14.2, t1: 17.6, code: `// fireflies fly in and write it in the air
-const pts = sampleText("for you", "220px Great Vibes");
+          (uNight - 0.1 - seed * 0.45) / 0.35);
+vec3 col = mix(day.rgb * sunlight,
+               night.rgb * (1.0 + 1.7 * uNight), k);` },
+  { file: 'sky.glsl', t0: 11.4, t1: 12.6, code: `// day -> sunset -> a starry night
+c = mix(blueSky, sunsetSky, uDusk);
+c = mix(c, nightSky + stars + moon, uNight);` },
+  { file: 'fireflies.js', t0: 12.8, t1: 17.2, code: `// fireflies fly in and write it in the air
+const pts = sampleText(${JSON.stringify(MESSAGE)}, "Great Vibes");
 pts.forEach((p, i) => firefly[i].target = p);
-hearts.forEach(h => h.points = heartCurve(64));
-// shader: wander -> curl -> land, leaving a trail
-pos = mix(wander(t), target, g) + curl * sin(g * PI);` },
-  { file: 'for-her.js', t0: 17.8, t1: 19.4, code: `garden.neverWilts = true;
-
-// comment GARDEN for the full code` },
+hearts.forEach(h => h.points = heartCurve(70));
+// shader: wander -> curl -> land
+pos = mix(wander, target, g) + curl * sin(g * PI);` },
+  { file: 'for-her.js', t0: 17.6, t1: 19.4, code: `garden.neverWilts = true;` },
 ]
 const KW = /^(const|let|for|of|return|float|vec2|vec3|vec4|if|else|new|true)$/
 function tokens(src) {

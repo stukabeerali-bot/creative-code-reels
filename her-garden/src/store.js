@@ -1,22 +1,34 @@
 import { create } from 'zustand'
 
-// tiny shared state for UI <-> 3D. Per-frame values live in refs/uniforms, never here.
-export const useValley = create((set) => ({
-  started: false,      // intro flight finished
-  scrolled: 0,         // 0..1 journey progress (coarse, for the UI)
-  focus: null,         // { name, latin, position } while exploring a flower
+export const TIMES = ['day', 'sunset', 'night']
+const start = new URLSearchParams(window.location.search).get('time')
+
+// state shared by the interface and the 3D scene. Per-frame values live in `live`.
+export const useGarden = create((set, get) => ({
+  time: TIMES.includes(start) ? start : 'day',
+  mode: 'walk',          // walk | aerial | travel
+  place: 'signpost',     // 'signpost', a garden id, or null while wandering
+  banner: null,          // { title, subtitle, id }
+  card: null,            // flower or rabbit information card
+  menu: false,
+  soundPanel: false,
   sound: false,
+  volume: 0.7,
+  ready: false,
+  request: null,         // { to: 'signpost' | garden id, n } consumed by the camera
   set: (p) => set(p),
+  travel: (to) => set({ request: { to, n: (get().request?.n || 0) + 1 }, menu: false, card: null, banner: null }),
+  toggleAerial: () => set({ mode: get().mode === 'aerial' ? 'walk' : 'aerial', card: null, menu: false, banner: null }),
+  announce: (title, subtitle) => set({ banner: { title, subtitle, id: Math.random() } }),
 }))
 
-// per-frame shared values (no React re-renders)
+export const input = { x: 0, y: 0, turn: 0, zoom: 0 }   // held buttons and the touch joystick
 export const live = {
   time: 0,
-  pointer: { x: 0, y: -100, z: 0, active: 0 },
-  flowerHeads: [],     // [{ x, y, z, type, scale }] — butterflies land on these, clicks pick them
-  headSets: {},        // flowerHeads is the union of these (3D flowers + photo flowers)
-}
-export function setHeads(key, list) {
-  live.headSets[key] = list
-  live.flowerHeads = Object.values(live.headSets).flat()
+  flowerHeads: [],       // [{ x, y, z, s, type }] butterflies land on these
+  rabbits: new Set(),    // { centre: Vector3, react() }
+  targets: new Set(),    // clickable meshes: { object, onPick() }
+  burst: null,           // (position, colour, kind) => void
+  hit: null,             // set by the flower layer: (flower) => void
+  view: null,            // last camera pose, for tests
 }

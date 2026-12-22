@@ -9,7 +9,7 @@ const frag = /* glsl */ `
   uniform float uDusk, uNight; uniform vec3 uTint;
   void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){
     vec3 c = inputColor.rgb;
-    c = mix(c, c * vec3(1.02, 0.74, 0.66) * 0.82, uDusk);
+    c = mix(c, c * vec3(1.02, 0.85, 0.76) * 0.94, uDusk);
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     vec3 moon = mix(c, vec3(l), 0.45) * uTint + max(c - 1.0, 0.0) * 0.55;
     outputColor = vec4(mix(c, moon, uNight), inputColor.a);
