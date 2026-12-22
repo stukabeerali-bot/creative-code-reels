@@ -113,7 +113,6 @@ function DirectionBoard({ district, y }) {
     const target = districtCameraTarget(district)
     useValley.getState().set({
       teleportTarget: target,
-      selectedGarden: district.key,
       viewMode: 'walk',
       focus: null,
       selectedRabbit: null,
