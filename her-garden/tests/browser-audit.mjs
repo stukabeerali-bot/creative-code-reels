@@ -52,8 +52,38 @@ try {
   const response = await desktop.goto('http://127.0.0.1:4173/?q=low', { waitUntil: 'domcontentloaded', timeout: 60000 })
   assert.ok(response?.ok(), `Desktop page did not load: ${response?.status()}`)
   await desktop.waitForSelector('canvas', { timeout: 30000 })
-  await desktop.waitForFunction(() => document.querySelector('.scroll-hint')?.textContent?.length > 0, { timeout: 20000 })
-  await desktop.waitForTimeout(1800)
+  // Capture the actual first render and React/WebGL diagnostics before asserting UI readiness.
+  await desktop.waitForTimeout(8000)
+  const desktopStartup = await desktop.evaluate(() => {
+    const root = document.querySelector('#root')
+    const canvas = document.querySelector('canvas')
+    const hint = document.querySelector('.scroll-hint')
+    const gl = canvas?.getContext('webgl2') || canvas?.getContext('webgl')
+    return {
+      rootText: root?.innerText || '',
+      rootHtml: root?.innerHTML?.slice(0, 5000) || '',
+      hasUI: !!document.querySelector('.ui'),
+      hasHeader: !!document.querySelector('.bar'),
+      hintText: hint?.textContent || '',
+      canvas: canvas ? {
+        width: canvas.width, height: canvas.height,
+        cssWidth: canvas.getBoundingClientRect().width,
+        cssHeight: canvas.getBoundingClientRect().height,
+        webgl: !!gl,
+        renderer: gl ? gl.getParameter(gl.RENDERER) : null,
+        glError: gl ? gl.getError() : null,
+      } : null,
+    }
+  })
+  await desktop.screenshot({ path: `${resultDir}/desktop-startup.png` })
+  await writeFile(`${resultDir}/desktop-startup-diagnostics.json`, JSON.stringify({
+    ...desktopStartup,
+    browserErrors: failures.slice(),
+  }, null, 2))
+  assert.ok(desktopStartup.hasUI, `Desktop React UI did not mount. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
+  assert.ok(desktopStartup.canvas?.webgl, `Desktop WebGL did not initialise. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
+  assert.ok(desktopStartup.hintText.length > 0, `Garden start controls never appeared. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
+  await desktop.waitForTimeout(1200)
 
   const canvas = await desktop.locator('canvas').evaluate((element) => {
     const gl = element.getContext('webgl2') || element.getContext('webgl')
@@ -89,7 +119,36 @@ try {
   const mobileResponse = await mobile.goto('http://127.0.0.1:4173/?q=low', { waitUntil: 'domcontentloaded', timeout: 60000 })
   assert.ok(mobileResponse?.ok(), `Mobile page did not load: ${mobileResponse?.status()}`)
   await mobile.waitForSelector('canvas', { timeout: 30000 })
-  await mobile.waitForFunction(() => document.querySelector('.scroll-hint')?.textContent?.length > 0, { timeout: 20000 })
+  await mobile.waitForTimeout(8000)
+  const mobileStartup = await mobile.evaluate(() => {
+    const root = document.querySelector('#root')
+    const canvas = document.querySelector('canvas')
+    const hint = document.querySelector('.scroll-hint')
+    const gl = canvas?.getContext('webgl2') || canvas?.getContext('webgl')
+    return {
+      rootText: root?.innerText || '',
+      rootHtml: root?.innerHTML?.slice(0, 5000) || '',
+      hasUI: !!document.querySelector('.ui'),
+      hasHeader: !!document.querySelector('.bar'),
+      hintText: hint?.textContent || '',
+      canvas: canvas ? {
+        width: canvas.width, height: canvas.height,
+        cssWidth: canvas.getBoundingClientRect().width,
+        cssHeight: canvas.getBoundingClientRect().height,
+        webgl: !!gl,
+        renderer: gl ? gl.getParameter(gl.RENDERER) : null,
+        glError: gl ? gl.getError() : null,
+      } : null,
+    }
+  })
+  await mobile.screenshot({ path: `${resultDir}/mobile-startup.png` })
+  await writeFile(`${resultDir}/mobile-startup-diagnostics.json`, JSON.stringify({
+    ...mobileStartup,
+    browserErrors: failures.slice(),
+  }, null, 2))
+  assert.ok(mobileStartup.hasUI, `Mobile React UI did not mount. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
+  assert.ok(mobileStartup.canvas?.webgl, `Mobile WebGL did not initialise. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
+  assert.ok(mobileStartup.hintText.length > 0, `Mobile garden start controls never appeared. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
   await mobile.waitForTimeout(1200)
   await mobile.screenshot({ path: `${resultDir}/mobile-walk.png`, fullPage: true })
   await assertNoOverlap(mobile, '.bar .brand', '.bar nav', 'mobile header')
