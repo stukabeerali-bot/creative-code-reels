@@ -27,7 +27,7 @@ export default function CameraDirector() {
     yaw: START_POSE.yaw, yawTarget: START_POSE.yaw,
     pitch: START_POSE.pitch, pitchTarget: START_POSE.pitch,
     zoom: START_POSE.zoom, zoomTarget: START_POSE.zoom, intro: 1, drag: null, keys: {},
-    focusBlend: 0, focusTarget: 0, teleportMotion: null,
+    focusBlend: 0, focusTarget: 0, teleportMotion: null, wheelWalk: 0,
     position: new THREE.Vector3(), look: new THREE.Vector3(),
     focusPosition: new THREE.Vector3(), focusLook: new THREE.Vector3(),
     ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), point: new THREE.Vector3(),
@@ -193,7 +193,7 @@ export default function CameraDirector() {
         const mapHeight = clamp(useValley.getState().mapHeight + e.deltaY * 0.16, 65, 300)
         useValley.getState().set({ mapHeight })
       } else {
-        state.zoomTarget = clamp(state.zoomTarget + e.deltaY * 0.012, 4.5, 22)
+        state.wheelWalk = clamp(state.wheelWalk - e.deltaY / 120 * 0.7, -1, 1)
       }
     }
     const onContextMenu = e => e.preventDefault()
@@ -352,7 +352,8 @@ export default function CameraDirector() {
       return
     }
     const horizontal = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + move.x
-    const forward = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + move.y
+    const forward = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + move.y + state.wheelWalk
+    state.wheelWalk = damp(state.wheelWalk, 0, 5, dt)
 
     if (values.viewMode === 'top') {
       const speed = Math.max(5, values.mapHeight * 0.085) * dt
