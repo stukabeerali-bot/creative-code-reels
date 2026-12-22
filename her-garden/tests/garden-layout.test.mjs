@@ -10,11 +10,11 @@ import {
   isInsideFlowerDistrict,
 } from '../src/garden/districts.js'
 
-test('exactly five separately named flower fields are configured', () => {
-  assert.equal(GARDEN_DISTRICTS.length, 5)
+test('exactly six separately named flower fields are configured', () => {
+  assert.equal(GARDEN_DISTRICTS.length, 6)
   assert.deepEqual(
     GARDEN_DISTRICTS.map((field) => field.key).sort(),
-    ['blackRose', 'pinkRose', 'pinkTulip', 'redRose', 'whiteTulip'].sort(),
+    ['blackRose', 'pinkRose', 'pinkTulip', 'redRose', 'whiteRose', 'whiteTulip'].sort(),
   )
   for (const field of GARDEN_DISTRICTS) {
     assert.ok(SPECIES[field.key], `Missing flower species for ${field.key}`)
@@ -97,7 +97,7 @@ test('the signboards are clickable and trigger a camera teleport', async () => {
   assert.match(store, /teleportTarget: null/)
 })
 
-test('background flower systems explicitly exclude the five dedicated parcels', async () => {
+test('background flower systems explicitly exclude the six dedicated parcels', async () => {
   const [landscape, photos] = await Promise.all([
     readFile(new URL('../src/world/Landscape.jsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/garden/PhotoFlowers.jsx', import.meta.url), 'utf8'),
