@@ -286,8 +286,11 @@ function GardenBed({ district }) {
       <mesh position={[district.x, bankY, district.z + depth * 0.5 + 0.78]} material={headland}>
         <boxGeometry args={[width + 2.1, 0.055, 1.4]} />
       </mesh>
-      <mesh position={[ditchX, bankY + 0.02, district.z]} material={grassBank}>
-        <boxGeometry args={[1.15, 0.12, depth + 3.2]} />
+      <mesh position={[ditchX - 0.49, bankY + 0.02, district.z]} material={grassBank}>
+        <boxGeometry args={[0.22, 0.12, depth + 3.2]} />
+      </mesh>
+      <mesh position={[ditchX + 0.49, bankY + 0.02, district.z]} material={grassBank}>
+        <boxGeometry args={[0.22, 0.12, depth + 3.2]} />
       </mesh>
       <mesh position={[ditchX, ground - 0.015, district.z]} material={water}>
         <boxGeometry args={[0.72, 0.035, depth + 1.6]} />
