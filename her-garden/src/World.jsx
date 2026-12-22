@@ -9,7 +9,6 @@ import PhotoFlowers from './garden/PhotoFlowers'
 import GardenDistricts from './garden/GardenDistricts'
 import Butterflies from './creatures/Butterflies'
 import Rabbits from './creatures/Rabbits'
-import CameraDirector from './camera/CameraDirector'
 import { windUniforms } from './shaders/wind'
 import { live } from './store'
 import { REEL, reel, tod } from './night/tod'
@@ -87,7 +86,7 @@ export default function World({ quality = 'high' }) {
       <Pollen count={q.pollen} />
       <DriftingPetals count={q.petals} />
       <LightRays />
-      {REEL ? <><ReelDriver /><ReelCamera /></> : <CameraDirector />}
+      {REEL && <><ReelDriver /><ReelCamera /></>}
       {REEL && <DayNightFlowers />}
       <Suspense fallback={null}><NightFlowers count={q.nightFlowers} /></Suspense>
       <Fireflies count={q.fireflies} />
