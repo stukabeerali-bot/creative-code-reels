@@ -75,7 +75,7 @@ function MapControls() {
         <button className="pill map-action" onClick={() => set({ mapRotation: mapRotation + Math.PI / 12 })} aria-label="Rotate map right">↷</button>
       </div>
       <button className="pill map-reset" onClick={() => set({
-        mapX: 0, mapZ: -24, mapHeight: 225, mapRotation: 0,
+        mapX: 0, mapZ: -31, mapHeight: 225, mapRotation: 0,
       })}>Reset aerial view</button>
       <span className="map-help">Drag to pan · Shift + drag to rotate · scroll to zoom</span>
     </div>
@@ -118,7 +118,7 @@ export default function Overlay() {
       <header className="bar">
         <span className="brand">
           Where flowers dream
-          <small>Five little gardens · one lovely place to wander</small>
+          <small>Six little gardens · one lovely place to wander</small>
         </span>
         <nav>
           <button className="pill header-button" onClick={toggleSound} aria-pressed={sound} title="Nature sounds" aria-label={sound ? 'Turn sound off' : 'Turn sound on'}>
