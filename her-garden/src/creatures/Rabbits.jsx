@@ -18,6 +18,9 @@ const FURS = [
 function Rabbit({ seed, t0 }) {
   const R = useMemo(() => rng(seed * 31 + 5), [seed])
   const fur = FURS[seed % FURS.length]
+  const selectedRabbit = useValley(s => s.selectedRabbit)
+  const rabbitAction = useValley(s => s.rabbitAction)
+  const rabbitActionId = useValley(s => s.rabbitActionId)
   const r = useRef({})
   const ref = (k) => (o) => (r.current[k] = o)
   const st = useMemo(() => {
@@ -66,6 +69,16 @@ function Rabbit({ seed, t0 }) {
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05), t = live.time, o = r.current
     if (!o.root) return
+    if (selectedRabbit === seed && rabbitActionId !== st.lastActionId) {
+      st.lastActionId = rabbitActionId
+      if (rabbitAction === 'pet') {
+        st.state = 'look'; st.timer = 2.4; st.headYawT = 0.45; st.earT = -0.45
+      } else if (rabbitAction === 'feed') {
+        st.state = 'hop'; st.hopT = 0
+        st.goal.set(st.x + Math.sin(st.yaw) * 0.5, st.z + Math.cos(st.yaw) * 0.5)
+        st.from.set(st.x, st.z); st.to.copy(st.goal)
+      }
+    }
     st.timer -= dt
     let bodyPitch = 0, lift = 0, legF = 0, legB = 0, breathe = Math.sin(t * 2.4 + seed) * 0.015
 
