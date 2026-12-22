@@ -188,6 +188,15 @@ try {
   const teleportChange = changedFrameRatio(desktopWalkFrame, desktopTeleportFrame)
   assert.ok(teleportChange > 0.2, `Signboard did not visibly change the camera view enough: ${Math.round(teleportChange * 100)}% changed pixels`)
 
+  assert.ok(teleportChange > 0.2, `Signboard did not visibly change the camera view enough: ${Math.round(teleportChange * 100)}% changed pixels`)
+
+  // Verify the arrival action returns the visitor to the central signpost.
+  await desktop.getByRole('button', { name: 'Back to signpost' }).click()
+  await desktop.waitForFunction(() => window.__GARDEN_CAMERA_DEBUG__?.stage === 'motion-complete' &&
+    Math.abs(window.__GARDEN_CAMERA_DEBUG__?.actor?.x ?? 999) < 1 &&
+    Math.abs((window.__GARDEN_CAMERA_DEBUG__?.actor?.z ?? 999) - 20) < 1, { timeout: 8000 })
+  assert.equal(await desktop.locator('.garden-arrival').count(), 0, 'Arrival banner remained visible after returning to the signpost')
+
   // Verify the keyboard really moves the player in world coordinates.
   const beforeKeyboardMove = await desktop.evaluate(() => window.__GARDEN_CAMERA_DEBUG__?.actor)
   await desktop.keyboard.down('w')
@@ -306,13 +315,27 @@ try {
   assert.ok(mobileAerialChange > 0.2, `Mobile aerial view did not visibly change from walking view: ${Math.round(mobileAerialChange * 100)}% changed pixels`)
   await mobile.close()
 
+  // A tablet-sized viewport must retain a readable header and working map controls.
+  const tablet = await browser.newPage({ viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
+  debugPage = tablet
+  await collectErrors(tablet, 'tablet')
+  const tabletResponse = await tablet.goto('http://127.0.0.1:4173/?q=low&capture=1', { waitUntil: 'domcontentloaded', timeout: 60000 })
+  assert.ok(tabletResponse?.ok(), `Tablet page did not load: ${tabletResponse?.status()}`)
+  await tablet.waitForSelector('canvas', { timeout: 30000 })
+  await tablet.waitForTimeout(5000)
+  await assertNoOverlap(tablet, '.bar .brand', '.bar nav', 'tablet header')
+  await tablet.getByRole('button', { name: 'Open aerial map' }).click()
+  await tablet.waitForSelector('.map-controls', { state: 'visible', timeout: 5000 })
+  await assertNoOverlap(tablet, '.move-pad', '.map-controls', 'tablet aerial controls')
+  await tablet.close()
+
   assert.deepEqual(failures, [], `Browser logged rendering or network errors:\n${failures.join('\n')}`)
   await writeFile(`${resultDir}/browser-audit.json`, JSON.stringify({
     result: 'passed',
     canvas,
     desktop: { visibleStartupSamples: desktopStartupFrame.visibleSamples, sampleCount: desktopStartupFrame.sampleCount, teleportChangedRatio: teleportChange, aerialVisibleSamples: desktopAerialFrame.visibleSamples },
     mobile: { visibleStartupSamples: mobileStartupFrame.visibleSamples, sampleCount: mobileStartupFrame.sampleCount, aerialVisibleSamples: mobileAerialFrame.visibleSamples },
-    checks: ['WebGL context and visible desktop pixels', 'desktop header spacing', 'signboard camera teleport visibly changes the scene', 'desktop aerial controls, camera framing, pan, zoom and rotation', 'WebGL context and visible mobile pixels', 'mobile header spacing', 'mobile joystick movement and visible aerial camera framing', 'mobile hint spacing', 'browser console and network'],
+    checks: ['WebGL context and visible desktop pixels', 'desktop header spacing', 'signboard camera teleport visibly changes the scene', 'desktop aerial controls, camera framing, pan, zoom and rotation', 'WebGL context and visible mobile pixels', 'mobile header spacing', 'mobile joystick movement and visible aerial camera framing', 'mobile hint spacing', 'tablet header and aerial control spacing', 'return-to-signpost transition', 'day, sunset and night atmosphere control', 'browser console and network'],
   }, null, 2))
   console.log('Browser audit passed.')
 } catch (error) {
