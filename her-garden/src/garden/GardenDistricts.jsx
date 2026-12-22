@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { heightAt, PATH } from '../world/terrain'
 import { useValley } from '../store'
-import { GARDEN_DISTRICTS, SIGNPOST_HUB, districtDistance, districtEntrance, districtCameraTarget } from './districts'
+import { GARDEN_DISTRICTS, SIGNPOST_HUB, districtDistance, districtEntrance, districtCameraTarget, curvedRowOffset } from './districts'
 
 function arrowShape(direction) {
   const shape = new THREE.Shape()
@@ -133,7 +133,7 @@ function MainSignpost() {
   const capMaterial = useMemo(() => new THREE.MeshStandardMaterial({
     color: '#d0ac70', roughness: 0.38, metalness: 0.55,
   }), [])
-  const levels = [5.45, 4.55, 3.65, 2.75, 1.85]
+  const levels = [5.2, 4.35, 3.5, 2.65, 1.8, 0.95]
 
   return (
     <group position={[SIGNPOST_HUB.x, heightAt(SIGNPOST_HUB.x, SIGNPOST_HUB.z), SIGNPOST_HUB.z]}>
@@ -240,20 +240,32 @@ function makeFieldSoilGeometry(district, ground) {
 function makeFurrowGeometry(district, ground) {
   const positions = []
   const indices = []
-  const rowCount = district.rows - 1
-  const sideMargin = 1.25
-  const rowPitch = (district.width - sideMargin * 2) / district.rows
-  const segments = Math.max(48, Math.round(district.depth * 1.5))
-  const zStart = -district.depth * 0.5 + 1.6
-  const zEnd = district.depth * 0.5 - 1.6
+  const rowCount = district.rows
+  const endMargin = 1.55
+  const xStart = -district.width * 0.5 + 1.55
+  const xEnd = district.width * 0.5 - 1.55
+  const xLength = xEnd - xStart
+  const rowPitch = (district.depth - endMargin * 2) / rowCount
+  const segments = Math.max(64, Math.round(district.width * 3))
 
-  for (let row = 0; row < rowCount; row++) {
-    const x = -district.width * 0.5 + sideMargin + rowPitch * (row + 1)
+  // Dark, narrow soil channels lie between the flower rows and follow the
+  // exact same smooth curve as the individual plants in layout.js.
+  for (let boundary = 0; boundary <= rowCount; boundary++) {
+    const baseZ = -district.depth * 0.5 + endMargin + rowPitch * boundary
     const base = positions.length / 3
     for (let j = 0; j <= segments; j++) {
-      const z = zStart + (zEnd - zStart) * (j / segments)
-      const y = heightAt(district.x + x, district.z + z) - ground + 0.035
-      positions.push(x - 0.065, y, z, x + 0.065, y, z)
+      const u = j / segments
+      const x = xStart + xLength * u
+      let bend
+      if (boundary === 0) bend = curvedRowOffset(u, 0, district.rowAmplitude)
+      else if (boundary === rowCount) bend = curvedRowOffset(u, rowCount - 1, district.rowAmplitude)
+      else bend = (
+        curvedRowOffset(u, boundary - 1, district.rowAmplitude) +
+        curvedRowOffset(u, boundary, district.rowAmplitude)
+      ) * 0.5
+      const z = baseZ + bend
+      const y = heightAt(district.x + x, district.z + z) - ground + 0.042
+      positions.push(x, y, z - 0.055, x, y, z + 0.055)
       if (j < segments) {
         const a = base + j * 2
         const b = a + 1
@@ -302,8 +314,6 @@ function GardenBed({ district }) {
 
   const width = district.width
   const depth = district.depth
-  const x0 = district.x - width * 0.5 + 1.25
-  const rowPitch = (width - 2.5) / district.rows
   const ditchX = district.x - innerSide * (width * 0.5 + 0.85)
   const bankY = ground + 0.015
 
