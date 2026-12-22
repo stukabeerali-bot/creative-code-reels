@@ -56,7 +56,7 @@ function MapControls() {
     </div>
     <button className="pill map-reset" onClick={() => set({
       mapX: 0, mapZ: -24,
-      mapHeight: typeof window !== 'undefined' && window.innerWidth < window.innerHeight ? 215 : 165,
+      mapHeight: 225,
       mapRotation: 0,
     })}>Reset aerial view</button>
     <span className="map-help">Drag to pan · Shift + drag to rotate · scroll to zoom</span>
