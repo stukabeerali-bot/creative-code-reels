@@ -77,7 +77,7 @@ test('the signboards are clickable and trigger a camera teleport', async () => {
   assert.match(signs, /userData=\{\{ gardenKey: district\.key \}\}/)
   assert.match(camera, /intersectObjects\(scene\.children, true\)/)
   assert.match(signs, /CLICK TO VISIT/)
-  assert.match(signs, /districtCameraTarget\(district\)/)
+  assert.match(camera, /districtCameraTarget\(district\)/)
   assert.match(camera, /teleportTarget/)
   assert.match(camera, /duration: 2\.1/)
   assert.match(store, /teleportTarget: null/)
