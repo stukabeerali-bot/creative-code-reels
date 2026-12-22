@@ -9,7 +9,7 @@ export const useValley = create((set) => ({
   movement: { x: 0, y: 0 },
   mapX: 0,
   mapZ: -24,
-  mapHeight: typeof window !== 'undefined' && window.innerWidth < window.innerHeight ? 215 : 165,
+  mapHeight: 225,
   mapRotation: 0,
   selectedRabbit: null,
   rabbitAction: null,
