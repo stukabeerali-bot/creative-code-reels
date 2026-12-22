@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { heightAt, PATH } from '../world/terrain'
 import { useValley } from '../store'
-import { GARDEN_DISTRICTS, SIGNPOST_HUB, districtDistance, districtEntrance, districtCameraTarget, curvedRowOffset, signboardTargets } from './districts'
+import { GARDEN_DISTRICTS, SIGNPOST_HUB, districtDistance, districtEntrance, districtCameraTarget, curvedRowOffset, signboardTargets, fieldRowCount } from './districts'
 
 const CAPTURE_MODE = new URLSearchParams(window.location.search).get('capture') === '1'
 const SIGNBOARD_LEVELS = [6.1, 5.2, 4.3, 3.4, 2.5, 1.6]
