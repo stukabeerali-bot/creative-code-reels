@@ -1,15 +1,6 @@
 name: Build and inspect garden
 
 on:
-  push:
-    branches:
-      - enchanted-garden-upgrade
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "her-garden/**"
-      - ".github/workflows/build-garden.yml"
   workflow_dispatch:
 
 permissions:
@@ -73,7 +64,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: garden-browser-audit
-          path: |
-            her-garden/test-results/
+          path: her-garden/test-results/
           if-no-files-found: warn
           retention-days: 7
