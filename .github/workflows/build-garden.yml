@@ -1,6 +1,15 @@
 name: Build and inspect garden
 
 on:
+  push:
+    branches:
+      - enchanted-garden-upgrade
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "her-garden/**"
+      - ".github/workflows/build-garden.yml"
   workflow_dispatch:
 
 permissions:
