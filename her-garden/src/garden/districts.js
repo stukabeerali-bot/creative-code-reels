@@ -8,37 +8,37 @@ export const signboardTargets = new Set()
 export const GARDEN_DISTRICTS = [
   {
     key: 'redRose', title: 'Red Rose Garden', signTitle: 'RED ROSE GARDEN',
-    x: -36, z: 22, width: 36, depth: 54, rows: 42, plantSpacing: 0.60,
+    x: -22, z: 22, width: 40, depth: 54, rows: 42, plantSpacing: 0.60,
     rowAmplitude: 2.25, entrySide: 'east', direction: 'left',
     color: '#963c48', text: '#fff8f3',
   },
   {
     key: 'blackRose', title: 'Black Rose Garden', signTitle: 'BLACK ROSE GARDEN',
-    x: 36, z: 22, width: 36, depth: 54, rows: 42, plantSpacing: 0.74,
+    x: 22, z: 22, width: 40, depth: 54, rows: 42, plantSpacing: 0.74,
     rowAmplitude: 1.18, entrySide: 'west', direction: 'right',
     color: '#3b2634', text: '#fff8f3',
   },
   {
     key: 'pinkRose', title: 'Pink Rose Garden', signTitle: 'PINK ROSE GARDEN',
-    x: -36, z: -43, width: 36, depth: 54, rows: 42, plantSpacing: 0.74,
+    x: -22, z: -43, width: 40, depth: 54, rows: 42, plantSpacing: 0.74,
     rowAmplitude: 1.18, entrySide: 'east', direction: 'left',
     color: '#b85c7c', text: '#fff8fa',
   },
   {
     key: 'whiteRose', title: 'White Rose Garden', signTitle: 'WHITE ROSE GARDEN',
-    x: 36, z: -43, width: 36, depth: 54, rows: 42, plantSpacing: 0.74,
+    x: 22, z: -43, width: 40, depth: 54, rows: 42, plantSpacing: 0.74,
     rowAmplitude: 1.18, entrySide: 'west', direction: 'right',
     color: '#e6d9c6', text: '#493941',
   },
   {
     key: 'whiteTulip', title: 'White Tulip Garden', signTitle: 'WHITE TULIP GARDEN',
-    x: -36, z: -108, width: 36, depth: 54, rows: 48, plantSpacing: 0.56,
+    x: -22, z: -108, width: 40, depth: 54, rows: 48, plantSpacing: 0.56,
     rowAmplitude: 2.45, entrySide: 'east', direction: 'left',
     color: '#e9e0d1', text: '#493941',
   },
   {
     key: 'pinkTulip', title: 'Pink Tulip Garden', signTitle: 'PINK TULIP GARDEN',
-    x: 36, z: -108, width: 36, depth: 54, rows: 48, plantSpacing: 0.66,
+    x: 22, z: -108, width: 40, depth: 54, rows: 48, plantSpacing: 0.66,
     rowAmplitude: 1.34, entrySide: 'west', direction: 'right',
     color: '#bf7395', text: '#fff8fa',
   },
