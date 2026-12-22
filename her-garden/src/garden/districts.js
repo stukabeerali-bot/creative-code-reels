@@ -4,6 +4,10 @@ import { PATH } from '../world/terrain.js'
 // Each parcel has its own monoculture, curved crop rows, drainage edge and approach.
 export const SIGNPOST_HUB = { x: 0, z: 14 }
 
+// Only these signboard groups participate in cursor and click raycasts.
+// Avoid raycasting thousands of flower instances on every pointer movement.
+export const signboardTargets = new Set()
+
 export const GARDEN_DISTRICTS = [
   {
     key: 'redRose', title: 'Red Rose Garden', signTitle: 'RED ROSE GARDEN',
