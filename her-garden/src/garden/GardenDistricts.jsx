@@ -6,7 +6,7 @@ import { useValley } from '../store'
 import { GARDEN_DISTRICTS, SIGNPOST_HUB, districtDistance, districtEntrance, districtCameraTarget, curvedRowOffset, signboardTargets } from './districts'
 
 const CAPTURE_MODE = new URLSearchParams(window.location.search).get('capture') === '1'
-const SIGNBOARD_LEVELS = [5.2, 4.35, 3.5, 2.65, 1.8, 0.95]
+const SIGNBOARD_LEVELS = [6.1, 5.2, 4.3, 3.4, 2.5, 1.6]
 
 function arrowShape(direction) {
   const shape = new THREE.Shape()
@@ -152,10 +152,10 @@ function MainSignpost() {
       <mesh position={[0, 2.8, 0]} material={postMaterial}>
         <cylinderGeometry args={[0.12, 0.18, 5.6, 16]} />
       </mesh>
-      <mesh position={[0, 5.68, 0]} material={capMaterial}>
+      <mesh position={[0, 7.2, 0]} material={capMaterial}>
         <sphereGeometry args={[0.22, 18, 12]} />
       </mesh>
-      <mesh position={[0, 5.98, 0]} material={capMaterial}>
+      <mesh position={[0, 7.5, 0]} material={capMaterial}>
         <sphereGeometry args={[0.12, 16, 10]} />
       </mesh>
       {GARDEN_DISTRICTS.map((district, index) => (
