@@ -19,7 +19,7 @@ export default function CameraDirector() {
   const state = useMemo(() => ({
     x: 0, z: 20, yaw: 0, yawTarget: 0, pitch: 0.18, pitchTarget: 0.18,
     zoom: 9, zoomTarget: 9, intro: 1, drag: null, keys: {},
-    focusBlend: 0, focusTarget: 0,
+    focusBlend: 0, focusTarget: 0, teleportMotion: null,
     position: new THREE.Vector3(), look: new THREE.Vector3(),
     focusPosition: new THREE.Vector3(), focusLook: new THREE.Vector3(),
     ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), point: new THREE.Vector3(),
@@ -53,32 +53,6 @@ export default function CameraDirector() {
       focusTween.current = gsap.to(state, { focusTarget: 0, duration: 0.7, ease: 'power2.inOut' })
     }
   }, [focus])
-
-  useEffect(() => {
-    if (!teleportTarget) return
-    focusTween.current?.kill()
-    const tween = gsap.to(state, {
-      x: teleportTarget.x,
-      z: teleportTarget.z,
-      yaw: teleportTarget.yaw,
-      yawTarget: teleportTarget.yaw,
-      pitch: teleportTarget.pitch ?? 0.12,
-      pitchTarget: teleportTarget.pitch ?? 0.12,
-      zoom: teleportTarget.zoom ?? 8,
-      zoomTarget: teleportTarget.zoom ?? 8,
-      focusBlend: 0,
-      focusTarget: 0,
-      duration: 2.1,
-      ease: 'power3.inOut',
-      onComplete: () => {
-        useValley.getState().set({
-          teleportTarget: null,
-          selectedGarden: teleportTarget.gardenKey ?? null,
-        })
-      },
-    })
-    return () => tween.kill()
-  }, [teleportTarget])
 
   useEffect(() => {
     const el = gl.domElement
@@ -243,6 +217,73 @@ export default function CameraDirector() {
     const values = useValley.getState()
     const keys = state.keys
     const move = values.movement || { x: 0, y: 0 }
+
+    // Drive destination travel in the same frame loop as the camera itself.
+    // This guarantees the arrival state completes even when GSAP's ticker is throttled.
+    if (values.teleportTarget && state.teleportMotion?.target !== values.teleportTarget) {
+      const target = values.teleportTarget
+      const yawDelta = ((target.yaw - state.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI
+      state.teleportMotion = {
+        target,
+        from: {
+          x: state.x,
+          z: state.z,
+          yaw: state.yaw,
+          pitch: state.pitch,
+          zoom: state.zoom,
+        },
+        to: {
+          x: target.x,
+          z: target.z,
+          yaw: state.yaw + yawDelta,
+          pitch: target.pitch ?? 0.12,
+          zoom: target.zoom ?? 8,
+        },
+        elapsed: 0,
+      }
+      state.drag = null
+      state.keys = {}
+    }
+
+    if (state.teleportMotion) {
+      const motion = state.teleportMotion
+      motion.elapsed += dt
+      const progress = clamp(motion.elapsed / 2.1, 0, 1)
+      const eased = progress < 0.5
+        ? 4 * progress * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 3) / 2
+      const lerp = (a, b) => a + (b - a) * eased
+      state.x = lerp(motion.from.x, motion.to.x)
+      state.z = lerp(motion.from.z, motion.to.z)
+      state.yaw = lerp(motion.from.yaw, motion.to.yaw)
+      state.yawTarget = state.yaw
+      state.pitch = lerp(motion.from.pitch, motion.to.pitch)
+      state.pitchTarget = state.pitch
+      state.zoom = lerp(motion.from.zoom, motion.to.zoom)
+      state.zoomTarget = state.zoom
+
+      const ground = heightAt(state.x, state.z)
+      const forwardX = -Math.sin(state.yaw), forwardZ = -Math.cos(state.yaw)
+      const eye = ground + 1.78
+      camera.up.set(0, 1, 0)
+      state.position.set(
+        state.x - forwardX * state.zoom,
+        eye + Math.sin(state.pitch) * state.zoom,
+        state.z - forwardZ * state.zoom,
+      )
+      state.look.set(state.x + forwardX * 7, eye - 0.25, state.z + forwardZ * 7)
+      camera.position.copy(state.position)
+      camera.lookAt(state.look)
+
+      if (progress >= 1) {
+        state.teleportMotion = null
+        useValley.getState().set({
+          teleportTarget: null,
+          selectedGarden: motion.target.gardenKey ?? null,
+        })
+      }
+      return
+    }
     const horizontal = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + move.x
     const forward = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + move.y
 
