@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { tod, MOON, NIGHT_TINT } from '../night/tod'
 import { heightAt, groundColor, rng, fbm, noise2, NEAR, PATH, distToPathFast, driftAt, DRIFT_PALETTE, DETAIL_BAND } from './terrain'
 import { windUniforms, windGLSL } from '../shaders/wind'
+import { isInsideFlowerDistrict } from '../garden/districts'
 
 // golden hour: a low sun ahead and to the left of the walk, so flowers are backlit like the reference photos
 export const SUN = new THREE.Vector3(-0.5, 0.2, -0.84).normalize()
@@ -100,6 +101,7 @@ export function Grass({ count = 140000 }) {
     for (let tries = 0; n < count && tries < count * 4; tries++) {
       const pp = PATH.getPointAt(R())
       const x = pp.x + (R() - 0.5) * 2 * (DETAIL_BAND + 3), z = pp.z + (R() - 0.5) * 3
+      if (isInsideFlowerDistrict(x, z, 0.8)) continue
       off.set([x, heightAt(x, z) - 0.02, z, R() * Math.PI], n * 4)
       shp.set([0.14 + R() * 0.26, 0.03 + R() * 0.022, R()], n * 3)
       n++
@@ -199,6 +201,7 @@ export function SpriteFlowers({ count = 360000 }) {
       const ang = R() * Math.PI * 2, rad = 1.5 + Math.pow(R(), 2.1) * 300
       const base = PATH.getPointAt(R())
       const x = base.x + Math.cos(ang) * rad, z = base.z + Math.sin(ang) * rad
+      if (isInsideFlowerDistrict(x, z, 1.0)) continue
       const dp = distToPathFast(x, z)
       if (dp < 4) continue
       if (dp < 9 && R() < 0.6) continue // close to the lens the photo flowers and 3D flowers do the work
@@ -282,6 +285,7 @@ export function LeafSprites({ count = 220000 }) {
       const ang = R() * Math.PI * 2, rad = 1.5 + Math.pow(R(), 1.5) * 90
       const base = PATH.getPointAt(R())
       const x = base.x + Math.cos(ang) * rad, z = base.z + Math.sin(ang) * rad
+      if (isInsideFlowerDistrict(x, z, 1.0)) continue
       if (distToPathFast(x, z) < 1.0) continue
       const h = 0.05 + Math.pow(R(), 1.4) * 0.75
       pos.set([x, heightAt(x, z) + h, z], n * 3)
