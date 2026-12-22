@@ -103,6 +103,14 @@ test('the signboards are clickable and trigger a camera teleport', async () => {
   assert.match(store, /teleportTarget: null/)
 })
 
+test('off-screen flower fields use computed bounds for WebGL frustum culling', async () => {
+  const flowers = await readFile(new URL('../src/flowers/Flowers.jsx', import.meta.url), 'utf8')
+  assert.match(flowers, /mesh\.computeBoundingBox\(\)/)
+  assert.match(flowers, /mesh\.computeBoundingSphere\(\)/)
+  assert.match(flowers, /mesh\.boundingSphere\.radius \+= 2\.5/)
+  assert.match(flowers, /mesh\.frustumCulled = list\.length > 0/)
+})
+
 test('background flower systems explicitly exclude the six dedicated parcels', async () => {
   const [landscape, photos] = await Promise.all([
     readFile(new URL('../src/world/Landscape.jsx', import.meta.url), 'utf8'),
