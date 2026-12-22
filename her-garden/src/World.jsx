@@ -22,9 +22,9 @@ import { ReelDriver, ReelCamera, updateOverlay } from './night/Reel'
 import * as THREE from 'three'
 
 const QUALITY = {
-  low: { flowers: 0.45, grass: 60000, sprites: 160000, leaves: 90000, butterflies: 14, shadows: 1024 },
-  medium: { flowers: 0.7, grass: 100000, sprites: 260000, leaves: 160000, butterflies: 18, shadows: 2048 },
-  high: { flowers: 1, grass: 140000, sprites: 380000, leaves: 240000, butterflies: 24, shadows: 2048 },
+  low: { flowers: 0.8, grass: 18000, sprites: 42000, leaves: 18000, butterflies: 8, shadows: 1024 },
+  medium: { flowers: 0.9, grass: 32000, sprites: 80000, leaves: 32000, butterflies: 12, shadows: 1536 },
+  high: { flowers: 1, grass: 60000, sprites: 140000, leaves: 60000, butterflies: 18, shadows: 2048 },
 }
 
 function Clock() {
@@ -79,7 +79,7 @@ export default function World({ quality = 'high' }) {
       <LeafSprites count={q.leaves} />
       <SpriteFlowers count={q.sprites} />
       {/* hand-built 3D species are now a supporting cast; the photo library leads */}
-      {!REEL && <Flowers density={q.flowers * 0.5} />}
+      {!REEL && <Flowers density={q.flowers * 0.85} />}
       <PhotoFlowers quality={quality} />
       {!REEL && <Rabbits />}
       {!location.search.includes('nob') && <Butterflies count={q.butterflies} />}
