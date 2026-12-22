@@ -139,7 +139,7 @@ export default function Overlay() {
         <div className="scroll-hint">
           {viewMode === 'top'
             ? 'Drag to pan · Shift + drag to rotate · scroll to zoom'
-            : 'WASD / arrows to move · drag to look · scroll to zoom · tap flowers'}
+            : 'WASD / arrows to move · drag to look · tap flowers · click sign arrows to visit fields'}
         </div>
       )}
 
