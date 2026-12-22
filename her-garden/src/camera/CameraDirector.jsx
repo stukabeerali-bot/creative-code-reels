@@ -11,6 +11,10 @@ const damp = THREE.MathUtils.damp
 const clamp = THREE.MathUtils.clamp
 
 const CAPTURE_MODE = new URLSearchParams(window.location.search).get('capture') === '1'
+const START_AT_SIGNPOST = new URLSearchParams(window.location.search).get('spawn') === 'signpost'
+const START_POSE = START_AT_SIGNPOST
+  ? { x: 0, z: 20, yaw: 0, pitch: 0.18, zoom: 9, gardenKey: null }
+  : districtCameraTarget(GARDEN_DISTRICTS.find((garden) => garden.key === 'redRose') || GARDEN_DISTRICTS[0])
 
 export default function CameraDirector() {
   const { camera, gl } = useThree()
@@ -19,8 +23,10 @@ export default function CameraDirector() {
   const teleportTarget = useValley(s => s.teleportTarget)
   const focusTween = useRef()
   const state = useMemo(() => ({
-    x: 0, z: 20, yaw: 0, yawTarget: 0, pitch: 0.18, pitchTarget: 0.18,
-    zoom: 9, zoomTarget: 9, intro: 1, drag: null, keys: {},
+    x: START_POSE.x, z: START_POSE.z,
+    yaw: START_POSE.yaw, yawTarget: START_POSE.yaw,
+    pitch: START_POSE.pitch, pitchTarget: START_POSE.pitch,
+    zoom: START_POSE.zoom, zoomTarget: START_POSE.zoom, intro: 1, drag: null, keys: {},
     focusBlend: 0, focusTarget: 0, teleportMotion: null,
     position: new THREE.Vector3(), look: new THREE.Vector3(),
     focusPosition: new THREE.Vector3(), focusLook: new THREE.Vector3(),
@@ -39,7 +45,7 @@ export default function CameraDirector() {
     camera.lookAt(state.x + forwardX * 7, eye - 0.25, state.z + forwardZ * 7)
     state.position.copy(camera.position)
     state.look.set(state.x + forwardX * 7, eye - 0.25, state.z + forwardZ * 7)
-    useValley.getState().set({ started: true })
+    useValley.getState().set({ started: true, selectedGarden: START_POSE.gardenKey })
   }, [camera])
 
   useEffect(() => {
@@ -269,7 +275,7 @@ export default function CameraDirector() {
           pitch: target.pitch ?? 0.12,
           zoom: target.zoom ?? 8,
         },
-        elapsed: 0,
+        startedAt: performance.now(),
       }
       state.drag = null
       state.keys = {}
@@ -287,8 +293,8 @@ export default function CameraDirector() {
 
     if (state.teleportMotion) {
       const motion = state.teleportMotion
-      motion.elapsed += dt
-      const progress = clamp(motion.elapsed / 2.1, 0, 1)
+      const motionElapsed = (performance.now() - motion.startedAt) / 1000
+      const progress = clamp(motionElapsed / 1.6, 0, 1)
       const eased = progress < 0.5
         ? 4 * progress * progress * progress
         : 1 - Math.pow(-2 * progress + 2, 3) / 2
@@ -367,8 +373,8 @@ export default function CameraDirector() {
       const rightX = Math.cos(state.yaw), rightZ = -Math.sin(state.yaw)
       state.x += (rightX * horizontal + forwardX * forward) * speed
       state.z += (rightZ * horizontal + forwardZ * forward) * speed
-      state.x = clamp(state.x, -54, 54)
-      state.z = clamp(state.z, -105, 55)
+      state.x = clamp(state.x, -76, 76)
+      state.z = clamp(state.z, -158, 58)
     }
 
     state.yaw = damp(state.yaw, state.yawTarget, 7, dt)
