@@ -10,7 +10,7 @@ import GardenDistricts from './garden/GardenDistricts'
 import Butterflies from './creatures/Butterflies'
 import Rabbits from './creatures/Rabbits'
 import { windUniforms } from './shaders/wind'
-import { live } from './store'
+import { live, useValley } from './store'
 import { REEL, reel, tod } from './night/tod'
 import { NightGrade } from './night/NightGrade'
 import Fireflies from './night/Fireflies'
@@ -63,11 +63,15 @@ const FX = new URLSearchParams(window.location.search).get('fx') === '1' // Post
 
 export default function World({ quality = 'high' }) {
   const q = QUALITY[quality] || QUALITY.high
+  const viewMode = useValley((state) => state.viewMode)
+  const mapHeight = useValley((state) => state.mapHeight)
+  const fogNear = viewMode === 'top' ? mapHeight * 0.8 : FOG.near
+  const fogFar = viewMode === 'top' ? mapHeight * 4 : FOG.far
   return (
     <>
       <Clock />
       <SpriteScale />
-      <fog attach="fog" args={[FOG.color, FOG.near, FOG.far]} />
+      <fog attach="fog" args={[FOG.color, fogNear, fogFar]} />
       <hemisphereLight args={['#ffd9b4', '#4f6a2a', 1.05]} />
       <Sun mapSize={q.shadows} />
       <Sky />
