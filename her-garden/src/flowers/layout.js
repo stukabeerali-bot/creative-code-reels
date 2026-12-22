@@ -1,14 +1,14 @@
 // Procedural planting for the wildflower valley and five Dutch-style flower fields.
 import { SPECIES, SPECIES_KEYS } from './geometry.js'
-import { GARDEN_DISTRICTS, isInsideFlowerDistrict } from '../garden/districts.js'
+import { GARDEN_DISTRICTS, isInsideFlowerDistrict, curvedRowOffset } from '../garden/districts.js'
 import { rng, fbm, noise2, heightAt, distToPath, PATH, DETAIL_BAND, NEAR } from '../world/terrain.js'
 import * as THREE from 'three'
 
 const PHOTO_SPECIES = new Set(['poppy', 'cosmos'])
-const DEDICATED_SPECIES = new Set(['redRose', 'blackRose', 'pinkRose', 'whiteTulip', 'pinkTulip'])
+const DEDICATED_SPECIES = new Set(['redRose', 'blackRose', 'pinkRose', 'whiteRose', 'whiteTulip', 'pinkTulip'])
 
 const HEAD_H = {
-  poppy: 0.95, rose: 0.85, redRose: 0.85, blackRose: 0.85, pinkRose: 0.85,
+  poppy: 0.95, rose: 0.85, redRose: 0.85, blackRose: 0.85, pinkRose: 0.85, whiteRose: 0.85,
   lavender: 1.0, daisy: 0.62, cosmos: 1.1, cornflower: 0.78,
   tulip: 0.8, whiteTulip: 0.8, pinkTulip: 0.8, marigold: 0.58,
   meadow: 0.4, sunflower: 1.45, iris: 0.95,
@@ -16,29 +16,32 @@ const HEAD_H = {
 export const headHeight = (key) => HEAD_H[key] ?? HEAD_H.meadow
 
 function addDedicatedGardens(out, heads, density, random) {
-  // Individual plants form long, straight parallel crop rows. The same named
-  // species is the only detailed flower planted inside each rectangular parcel.
+  // Sweeping curved rows run from the visitor's entrance toward the far edge.
+  // Each field contains only its own rose/tulip cultivar, with close spacing for
+  // a rich foreground and enough depth to create long perspective lines.
   for (const district of GARDEN_DISTRICTS) {
     const species = SPECIES[district.key]
     if (!species) continue
 
-    const sideMargin = 1.25
-    const endMargin = 1.6
+    const sideMargin = 1.35
+    const endMargin = 1.55
     const rowCount = district.rows
-    const rowPitch = (district.width - sideMargin * 2) / rowCount
+    const rowPitch = (district.depth - endMargin * 2) / rowCount
     const alongSpacing = district.plantSpacing / Math.sqrt(Math.max(0.72, density * 1.15))
-    const zStart = district.z - district.depth * 0.5 + endMargin
-    const zEnd = district.z + district.depth * 0.5 - endMargin
+    const xStart = district.x - district.width * 0.5 + 1.55
+    const xEnd = district.x + district.width * 0.5 - 1.55
+    const xLength = xEnd - xStart
 
     for (let row = 0; row < rowCount; row++) {
-      const rowX = district.x - district.width * 0.5 + sideMargin + rowPitch * (row + 0.5)
-      const stagger = row % 2 ? alongSpacing * 0.5 : 0
-      let plantIndex = 0
-      for (let z = zStart + stagger; z <= zEnd; z += alongSpacing) {
-        // Tiny jitter makes the beds feel planted by people rather than CAD-perfect,
-        // while the long, uninterrupted rows remain obvious from the aerial view.
-        const px = rowX + (random() - 0.5) * Math.min(0.22, rowPitch * 0.11)
-        const pz = z + (random() - 0.5) * 0.18
+      const rowZ = district.z - district.depth * 0.5 + endMargin + rowPitch * (row + 0.5)
+      const stagger = row % 2 ? alongSpacing * 0.48 : 0
+      for (let x = xStart + stagger; x <= xEnd; x += alongSpacing) {
+        const u = THREE.MathUtils.clamp((x - xStart) / xLength, 0, 1)
+        const bend = curvedRowOffset(u, row, district.rowAmplitude)
+        const px = x + (random() - 0.5) * 0.10
+        const pz = rowZ + bend + (random() - 0.5) * 0.12
+        if (Math.abs(pz - district.z) > district.depth * 0.5 - 0.7) continue
+
         const baseScale = species.scale[0] + random() * (species.scale[1] - species.scale[0])
         const scale = baseScale * (0.96 + random() * 0.08)
         const y = heightAt(px, pz)
@@ -47,9 +50,9 @@ function addDedicatedGardens(out, heads, density, random) {
 
         out[district.key].push({
           x: px, y, z: pz,
-          rot: (random() - 0.5) * 0.16,
+          rot: (random() - 0.5) * 0.12,
           s: scale,
-          tilt: (random() - 0.5) * 0.055,
+          tilt: (random() - 0.5) * 0.045,
           tint,
         })
         heads.push({
@@ -59,7 +62,6 @@ function addDedicatedGardens(out, heads, density, random) {
           type: district.key,
           s: scale,
         })
-        plantIndex++
       }
     }
   }
