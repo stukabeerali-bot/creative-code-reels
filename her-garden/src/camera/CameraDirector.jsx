@@ -45,7 +45,7 @@ export default function CameraDirector() {
     camera.lookAt(state.x + forwardX * 7, eye - 0.25, state.z + forwardZ * 7)
     state.position.copy(camera.position)
     state.look.set(state.x + forwardX * 7, eye - 0.25, state.z + forwardZ * 7)
-    useValley.getState().set({ started: true, selectedGarden: START_POSE.gardenKey })
+    useValley.getState().set({ started: true, selectedGarden: null })
   }, [camera])
 
   useEffect(() => {
