@@ -127,12 +127,11 @@ function DirectionBoard({ district, y }) {
   return (
     <group
       position={[0, y, 0.08]}
-      onClick={visitGarden}
       onPointerOver={(event) => { event.stopPropagation(); showPointer() }}
       onPointerOut={(event) => { event.stopPropagation(); clearPointer() }}
     >
-      <mesh geometry={geometry} material={wood} />
-      <mesh position={[0, 0, 0.22]} material={face}>
+      <mesh geometry={geometry} material={wood} onClick={visitGarden} />
+      <mesh position={[0, 0, 0.22]} material={face} onClick={visitGarden}>
         <planeGeometry args={[4.38, 1.04]} />
       </mesh>
       <mesh position={[-1.82, 0, 0.22]}>
