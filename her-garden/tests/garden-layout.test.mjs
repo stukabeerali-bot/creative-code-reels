@@ -79,7 +79,7 @@ test('the signboards are clickable and trigger a camera teleport', async () => {
   assert.match(signs, /CLICK TO VISIT/)
   assert.match(camera, /districtCameraTarget\(district\)/)
   assert.match(camera, /teleportTarget/)
-  assert.match(camera, /duration: 2\.1/)
+  assert.match(camera, /motion\.elapsed \/ 2\.1/)
   assert.match(store, /teleportTarget: null/)
 })
 
