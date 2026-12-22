@@ -108,15 +108,8 @@ function DirectionBoard({ district, y }) {
     toneMapped: false,
   }), [texture])
 
-  const showPointer = () => { document.body.style.cursor = 'pointer' }
-  const clearPointer = () => { document.body.style.cursor = '' }
-
   return (
-    <group
-      position={[0, y, 0.08]}
-      onPointerOver={(event) => { event.stopPropagation(); showPointer() }}
-      onPointerOut={(event) => { event.stopPropagation(); clearPointer() }}
-    >
+    <group position={[0, y, 0.08]}>
       <mesh geometry={geometry} material={wood} userData={{ gardenKey: district.key }} />
       <mesh position={[0, 0, 0.22]} material={face} userData={{ gardenKey: district.key }}>
         <planeGeometry args={[4.38, 1.04]} />
