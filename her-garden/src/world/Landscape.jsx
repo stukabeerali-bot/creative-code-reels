@@ -22,9 +22,10 @@ export function SpriteScale() {
 }
 
 /* ---------------------------------------------------------------- ground */
-export function Terrain() {
+export function Terrain({ quality = 'high' }) {
   const geo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(700, 700, 260, 260)
+    const segments = quality === 'low' ? 112 : quality === 'medium' ? 160 : 220
+    const g = new THREE.PlaneGeometry(700, 700, segments, segments)
     g.rotateX(-Math.PI / 2)
     g.translate(0, 0, -25)
     const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color()
@@ -36,7 +37,7 @@ export function Terrain() {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3))
     g.computeVertexNormals()
     return g
-  }, [])
+  }, [quality])
   return (
     <mesh geometry={geo} receiveShadow>
       <meshStandardMaterial vertexColors roughness={1} metalness={0} />
