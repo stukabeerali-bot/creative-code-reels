@@ -49,6 +49,24 @@ export function fieldRowCount(district, density = 1) {
   return Math.max(24, Math.round(district.rows * detailFactor))
 }
 
+// Rounded, gently tapered ends keep the six flower varieties distinct without
+// making the planting beds read as hard-edged rectangular blocks.
+export function fieldEdgeInset(district, z, extra = 0) {
+  const radius = 7.5 + extra
+  const depthFromEnd = district.depth * 0.5 + extra - Math.abs(z - district.z)
+  if (depthFromEnd >= radius) return 0
+  if (depthFromEnd <= 0) return district.width * 0.5 + extra
+  const cornerDepth = radius - depthFromEnd
+  return radius - Math.sqrt(Math.max(0, radius * radius - cornerDepth * cornerDepth))
+}
+
+export function insideRoundedField(district, x, z, margin = 0) {
+  const halfDepth = district.depth * 0.5 + margin
+  if (Math.abs(z - district.z) > halfDepth) return false
+  const inset = fieldEdgeInset(district, z, margin)
+  return Math.abs(x - district.x) <= district.width * 0.5 + margin - inset
+}
+
 export function districtEntrance(district) {
   const halfWidth = district.width * 0.5
   return {
@@ -65,10 +83,7 @@ export function curvedRowOffset(u, row, amplitude = 1.18) {
 }
 
 export function isInsideFlowerDistrict(x, z, margin = 0) {
-  return GARDEN_DISTRICTS.some((district) =>
-    Math.abs(x - district.x) <= district.width * 0.5 + margin &&
-    Math.abs(z - district.z) <= district.depth * 0.5 + margin
-  )
+  return GARDEN_DISTRICTS.some((district) => insideRoundedField(district, x, z, margin))
 }
 
 function closestPathPoint(x, z) {
