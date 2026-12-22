@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useValley } from '../store'
 import { setAmbience } from '../audio/ambience'
-import { GARDEN_DISTRICTS } from '../garden/districts'
+import { GARDEN_DISTRICTS, districtCameraTarget } from '../garden/districts'
 
 const Icon = {
   soundOn: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" /></svg>,
@@ -84,7 +84,8 @@ function MapControls() {
 }
 
 export default function Overlay() {
-  const { started, focus, sound, set, viewMode, selectedRabbit, selectedGarden, atmosphereMode } = useValley()
+  const { started, focus, sound, set, viewMode, selectedRabbit, selectedGarden } = useValley()
+  const [gardenMenuOpen, setGardenMenuOpen] = useState(false)
 
   const toggleSound = () => {
     setAmbience(!sound)
@@ -95,11 +96,6 @@ export default function Overlay() {
       ? document.exitFullscreen()
       : document.documentElement.requestFullscreen?.()
   )
-  const cycleAtmosphere = () => {
-    const next = atmosphereMode === 'day' ? 'sunset' : atmosphereMode === 'sunset' ? 'night' : 'day'
-    set({ atmosphereMode: next })
-  }
-  const atmosphereLabel = atmosphereMode === 'day' ? 'Daylight' : atmosphereMode === 'sunset' ? 'Sunset' : 'Night'
   const toggleView = () => set({
     viewMode: viewMode === 'top' ? 'walk' : 'top',
     focus: null,
@@ -113,7 +109,22 @@ export default function Overlay() {
     selectedGarden: null,
     viewMode: 'walk',
     focus: null,
+    selectedRabbit: null,
+    rabbitAction: null,
+    movement: { x: 0, y: 0 },
   })
+  const visitGarden = (garden) => {
+    set({
+      teleportTarget: districtCameraTarget(garden),
+      selectedGarden: null,
+      viewMode: 'walk',
+      focus: null,
+      selectedRabbit: null,
+      rabbitAction: null,
+      movement: { x: 0, y: 0 },
+    })
+    setGardenMenuOpen(false)
+  }
   const rabbitAction = (action) => {
     const current = useValley.getState()
     set({ rabbitAction: action, rabbitActionId: current.rabbitActionId + 1 })
@@ -127,10 +138,17 @@ export default function Overlay() {
           <small>Six flower worlds · one lovely place to wander</small>
         </span>
         <nav>
-          <button className="pill header-button atmosphere-button" onClick={cycleAtmosphere} aria-label={`Change atmosphere · currently ${atmosphereLabel}`} title="Cycle daylight, sunset and night">
-            {Icon.atmosphere}
-            <span className="button-label">{atmosphereLabel}</span>
-          </button>
+          <div className="atmosphere-controls" role="group" aria-label="Time of day">
+            <button className="atmosphere-option" onClick={() => set({ atmosphereMode: 'day' })} aria-label="Set atmosphere to Day" aria-pressed={useValley.getState().atmosphereMode === 'day'} title="Day">
+              <span aria-hidden="true">☀</span><span className="atmosphere-label">Day</span>
+            </button>
+            <button className="atmosphere-option" onClick={() => set({ atmosphereMode: 'sunset' })} aria-label="Set atmosphere to Sunset" aria-pressed={useValley.getState().atmosphereMode === 'sunset'} title="Sunset">
+              <span aria-hidden="true">☼</span><span className="atmosphere-label">Sunset</span>
+            </button>
+            <button className="atmosphere-option" onClick={() => set({ atmosphereMode: 'night' })} aria-label="Set atmosphere to Night" aria-pressed={useValley.getState().atmosphereMode === 'night'} title="Night">
+              <span aria-hidden="true">☾</span><span className="atmosphere-label">Night</span>
+            </button>
+          </div>
           <button className="pill header-button" onClick={toggleSound} aria-pressed={sound} title="Nature sounds" aria-label={sound ? 'Turn sound off' : 'Turn sound on'}>
             {sound ? Icon.soundOn : Icon.soundOff}
             <span className="button-label">{sound ? 'Sound on' : 'Sound off'}</span>
@@ -156,9 +174,30 @@ export default function Overlay() {
       {activeGarden && (
         <div className="garden-arrival" role="status" aria-live="polite">
           <span>Now exploring · {activeGarden.title}</span>
-          <button className="pill" onClick={returnToSignpost}>Back to signpost</button>
         </div>
       )}
+
+      <div className="bottom-actions">
+        <div className="garden-menu-wrap">
+          <button className="pill bottom-action" onClick={() => setGardenMenuOpen((open) => !open)} aria-expanded={gardenMenuOpen} aria-controls="garden-quick-menu">
+            Gardens
+          </button>
+          {gardenMenuOpen && (
+            <div className="garden-quick-menu" id="garden-quick-menu">
+              {GARDEN_DISTRICTS.map((garden) => (
+                <button key={garden.key} className="garden-quick-item" onClick={() => visitGarden(garden)}>
+                  {garden.title}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {viewMode === 'top' ? (
+          <button className="pill bottom-action" onClick={toggleView}>Back to walking</button>
+        ) : (
+          <button className="pill bottom-action" onClick={returnToSignpost} disabled={!activeGarden}>Return to signpost</button>
+        )}
+      </div>
 
       <MovePad />
       {viewMode === 'top' && <MapControls />}
