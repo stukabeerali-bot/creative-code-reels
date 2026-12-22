@@ -109,7 +109,7 @@ function DirectionBoard({ district, y }) {
   return (
     <group position={[0, y, 0.08]}>
       <mesh geometry={geometry} material={wood} />
-      <mesh position={[0, 0, 0.14]} material={face}>
+      <mesh position={[0, 0, 0.22]} material={face}>
         <planeGeometry args={[4.38, 1.04]} />
       </mesh>
       <mesh position={[-1.82, 0, 0.22]}>
