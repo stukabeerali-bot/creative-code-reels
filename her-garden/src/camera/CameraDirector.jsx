@@ -5,12 +5,13 @@ import gsap from 'gsap'
 import { heightAt } from '../world/terrain'
 import { useValley, live } from '../store'
 import { SPECIES } from '../flowers/geometry'
+import { GARDEN_DISTRICTS, districtCameraTarget } from '../garden/districts'
 
 const damp = THREE.MathUtils.damp
 const clamp = THREE.MathUtils.clamp
 
 export default function CameraDirector() {
-  const { camera, gl } = useThree()
+  const { camera, gl, scene } = useThree()
   const focus = useValley(s => s.focus)
   const viewMode = useValley(s => s.viewMode)
   const teleportTarget = useValley(s => s.teleportTarget)
@@ -143,7 +144,32 @@ export default function CameraDirector() {
       if (!drag) return
       const moved = Math.hypot(e.clientX - drag.x, e.clientY - drag.y)
       state.drag = null
-      if (drag.mode !== 'look' || moved > 7 || useValley.getState().viewMode !== 'walk' || useValley.getState().teleportTarget) return
+      if (drag.mode !== 'look' || moved > 7 || useValley.getState().viewMode !== 'walk') return
+
+      // Resolve destination boards through the same camera ray used for flower picking.
+      // This native raycast remains reliable even when a browser misses a 3D pointer event.
+      const rect = el.getBoundingClientRect()
+      state.ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
+      state.ray.setFromCamera(state.ndc, camera)
+      const boardHit = state.ray.intersectObjects(scene.children, true)
+        .find((hit) => hit.object.userData?.gardenKey)
+      if (boardHit) {
+        const district = GARDEN_DISTRICTS.find((garden) => garden.key === boardHit.object.userData.gardenKey)
+        if (district) {
+          if (new URLSearchParams(window.location.search).get('capture') === '1') window.__GARDEN_SIGN_CLICK__ = district.key
+          useValley.getState().set({
+            teleportTarget: districtCameraTarget(district),
+            selectedGarden: null,
+            viewMode: 'walk',
+            focus: null,
+            selectedRabbit: null,
+            rabbitAction: null,
+            movement: { x: 0, y: 0 },
+          })
+          return
+        }
+      }
+      if (useValley.getState().teleportTarget) return
       const flower = nearestFlower(e)
       if (flower) {
         const species = SPECIES[flower.type]
