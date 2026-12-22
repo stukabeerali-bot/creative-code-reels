@@ -139,6 +139,18 @@ try {
   assert.ok(desktopStartup.hintText.length > 0, `Garden start controls never appeared. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
   await desktop.waitForTimeout(1200)
 
+  // Verify that the visitor-facing atmosphere control changes the live scene through all three modes.
+  const atmosphereButton = desktop.getByRole('button', { name: /Change atmosphere/ })
+  await atmosphereButton.click()
+  await desktop.waitForFunction(() => window.__GARDEN_ATMOSPHERE_DEBUG__?.mode === 'sunset' &&
+    window.__GARDEN_ATMOSPHERE_DEBUG__?.dusk > 0.2, { timeout: 5000 })
+  await atmosphereButton.click()
+  await desktop.waitForFunction(() => window.__GARDEN_ATMOSPHERE_DEBUG__?.mode === 'night' &&
+    window.__GARDEN_ATMOSPHERE_DEBUG__?.night > 0.2, { timeout: 5000 })
+  await atmosphereButton.click()
+  await desktop.waitForFunction(() => window.__GARDEN_ATMOSPHERE_DEBUG__?.mode === 'day' &&
+    window.__GARDEN_ATMOSPHERE_DEBUG__?.night < 0.8, { timeout: 5000 })
+
   const canvas = await desktop.locator('canvas').evaluate((element) => {
     const gl = element.getContext('webgl2') || element.getContext('webgl')
     return {
