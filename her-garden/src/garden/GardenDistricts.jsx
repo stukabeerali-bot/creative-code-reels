@@ -108,20 +108,6 @@ function DirectionBoard({ district, y }) {
     toneMapped: false,
   }), [texture])
 
-  const visitGarden = (event) => {
-    event.stopPropagation()
-    if (new URLSearchParams(window.location.search).get('capture') === '1') window.__GARDEN_SIGN_CLICK__ = district.key
-    const target = districtCameraTarget(district)
-    useValley.getState().set({
-      teleportTarget: target,
-      viewMode: 'walk',
-      focus: null,
-      selectedRabbit: null,
-      rabbitAction: null,
-      movement: { x: 0, y: 0 },
-    })
-  }
-
   const showPointer = () => { document.body.style.cursor = 'pointer' }
   const clearPointer = () => { document.body.style.cursor = '' }
 
@@ -131,8 +117,8 @@ function DirectionBoard({ district, y }) {
       onPointerOver={(event) => { event.stopPropagation(); showPointer() }}
       onPointerOut={(event) => { event.stopPropagation(); clearPointer() }}
     >
-      <mesh geometry={geometry} material={wood} onPointerDown={visitGarden} />
-      <mesh position={[0, 0, 0.22]} material={face} onPointerDown={visitGarden}>
+      <mesh geometry={geometry} material={wood} userData={{ gardenKey: district.key }} />
+      <mesh position={[0, 0, 0.22]} material={face} userData={{ gardenKey: district.key }}>
         <planeGeometry args={[4.38, 1.04]} />
       </mesh>
       <mesh position={[-1.82, 0, 0.22]}>
