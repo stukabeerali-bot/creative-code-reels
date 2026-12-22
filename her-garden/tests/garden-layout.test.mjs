@@ -81,10 +81,11 @@ test('all signpost destinations have a positive walking distance and a camera po
 })
 
 test('the signboards are clickable and trigger a camera teleport', async () => {
-  const [signs, camera, store] = await Promise.all([
+  const [signs, camera, store, districts] = await Promise.all([
     readFile(new URL('../src/garden/GardenDistricts.jsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/camera/CameraDirector.jsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/store.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/garden/districts.js', import.meta.url), 'utf8'),
   ])
   assert.match(signs, /userData=\{\{ gardenKey: district\.key \}\}/)
   assert.match(camera, /intersectObjects\(\[\.\.\.signboardTargets\], true\)/)
