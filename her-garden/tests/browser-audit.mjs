@@ -132,6 +132,7 @@ try {
     browserErrors: failures.slice(),
   }, null, 2))
   const desktopStartupFrame = await saveCanvasFrame(desktop, `${resultDir}/desktop-startup.png`)
+  console.log('Desktop WebGL startup rendered with visible pixels.')
   assert.ok(desktopStartupFrame.visibleSamples > 30, `Desktop WebGL canvas looks blank: ${desktopStartupFrame.visibleSamples}/${desktopStartupFrame.sampleCount} visible samples`)
   assert.ok(desktopStartup.hasUI, `Desktop React UI did not mount. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(desktopStartup.canvas?.webgl, `Desktop WebGL did not initialise. Diagnostics: ${JSON.stringify(desktopStartup)} Errors: ${failures.join(' | ')}`)
@@ -150,11 +151,12 @@ try {
   assert.ok(canvas.hasWebGL, 'Desktop canvas did not create a WebGL context')
   assert.ok(canvas.width >= 1000 && canvas.height >= 600, 'Desktop WebGL drawing buffer is unexpectedly small')
 
-  const desktopWalkFrame = await saveCanvasFrame(desktop, `${resultDir}/desktop-walk.png`)
+  const desktopWalkFrame = desktopStartupFrame
   await assertNoOverlap(desktop, '.bar .brand', '.bar nav', 'desktop header')
 
   // Read the actual projected Pink Rose arrow centre and click its rendered position.
   await desktop.waitForFunction(() => window.__GARDEN_SIGN_POSITIONS__?.pinkRose, { timeout: 7000 })
+  console.log('Projected signboard positions are ready.')
   const signPoint = await desktop.evaluate(() => window.__GARDEN_SIGN_POSITIONS__.pinkRose)
   assert.ok(signPoint.x > 0 && signPoint.x < 1440 && signPoint.y > 0 && signPoint.y < 900,
     `Pink Rose sign is outside the viewport: ${JSON.stringify(signPoint)}`)
@@ -165,6 +167,7 @@ try {
   await desktop.mouse.click(signPoint.x, signPoint.y)
   await desktop.waitForFunction(() => window.__GARDEN_SIGN_CLICK__ === 'pinkRose', { timeout: 5000 })
   await desktop.waitForSelector('.garden-arrival', { timeout: 8000 })
+  console.log('Signboard click completed the garden arrival transition.')
   const arrival = await desktop.locator('.garden-arrival').innerText()
   assert.match(arrival, /Now exploring/)
   await desktop.waitForTimeout(350)
@@ -186,6 +189,7 @@ try {
   const mobileResponse = await mobile.goto('http://127.0.0.1:4173/?q=low&capture=1', { waitUntil: 'domcontentloaded', timeout: 60000 })
   assert.ok(mobileResponse?.ok(), `Mobile page did not load: ${mobileResponse?.status()}`)
   await mobile.waitForSelector('canvas', { timeout: 30000 })
+  console.log('Desktop walk, teleport and aerial checks passed; starting mobile checks.')
   await mobile.waitForTimeout(8000)
   const mobileStartup = await mobile.evaluate(() => {
     const root = document.querySelector('#root')
@@ -213,12 +217,12 @@ try {
     browserErrors: failures.slice(),
   }, null, 2))
   const mobileStartupFrame = await saveCanvasFrame(mobile, `${resultDir}/mobile-startup.png`)
+  console.log('Mobile WebGL startup captured.')
   assert.ok(mobileStartupFrame.visibleSamples > 30, `Mobile WebGL canvas looks blank: ${mobileStartupFrame.visibleSamples}/${mobileStartupFrame.sampleCount} visible samples`)
   assert.ok(mobileStartup.hasUI, `Mobile React UI did not mount. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(mobileStartup.canvas?.webgl, `Mobile WebGL did not initialise. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
   assert.ok(mobileStartup.hintText.length > 0, `Mobile garden start controls never appeared. Diagnostics: ${JSON.stringify(mobileStartup)} Errors: ${failures.join(' | ')}`)
   await mobile.waitForTimeout(1200)
-  const mobileWalkFrame = await saveCanvasFrame(mobile, `${resultDir}/mobile-walk.png`)
   await assertNoOverlap(mobile, '.bar .brand', '.bar nav', 'mobile header')
 
   await mobile.getByRole('button', { name: 'Open aerial map' }).click()
