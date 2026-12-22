@@ -35,7 +35,7 @@ export function fbm(x, y, oct = 4) {
 
 /** a soft, winding line through the flowers that the camera wanders along */
 export const PATH_POINTS = [
-  [0, 34], [-2.5, 24], [-4, 13], [-1.5, 3], [2.5, -7], [4, -18], [1.5, -29], [-3, -39], [-4.5, -50], [-1, -61], [3, -72], [2, -84],
+  [0, 34], [-2.5, 24], [-4, 13], [-1.5, 3], [2.5, -7], [4, -18], [1.5, -29], [-3, -39], [-4.5, -50], [-1, -61], [3, -72], [2, -84], [-2, -94], [-4, -106], [-2, -118], [1, -130], [3, -142], [1, -154],
 ].map(([x, z]) => new THREE.Vector3(x, 0, z))
 export const PATH = new THREE.CatmullRomCurve3(PATH_POINTS, false, 'catmullrom', 0.5)
 const SAMPLES = PATH.getSpacedPoints(300)
@@ -84,4 +84,4 @@ export function driftAt(x, z) {
 
 /** the zone of full-detail 3D flowers around the path */
 export const DETAIL_BAND = 11
-export const NEAR = { z0: -96, z1: 44 }
+export const NEAR = { z0: -166, z1: 44 }
