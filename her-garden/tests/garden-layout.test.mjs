@@ -8,6 +8,7 @@ import {
   districtCameraTarget,
   districtDistance,
   isInsideFlowerDistrict,
+  fieldRowCount,
 } from '../src/garden/districts.js'
 
 test('exactly six separately named flower fields are configured', () => {
@@ -22,6 +23,15 @@ test('exactly six separately named flower fields are configured', () => {
     assert.ok(field.depth >= 54)
     assert.ok(field.rows >= 40)
     assert.ok(field.plantSpacing > 0.3)
+  }
+})
+
+test('flower instances and soil furrows use the same row count at each device quality', () => {
+  for (const density of [0.42, 0.68, 1]) {
+    for (const field of GARDEN_DISTRICTS) {
+      const expected = Math.max(24, Math.round(field.rows * (0.65 + density * 0.35)))
+      assert.equal(fieldRowCount(field, density), expected)
+    }
   }
 })
 
