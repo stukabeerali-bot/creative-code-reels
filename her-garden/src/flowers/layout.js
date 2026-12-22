@@ -1,6 +1,6 @@
 // Procedural planting for the wildflower valley and five Dutch-style flower fields.
 import { SPECIES, SPECIES_KEYS } from './geometry.js'
-import { GARDEN_DISTRICTS, isInsideFlowerDistrict, curvedRowOffset, fieldRowCount } from '../garden/districts.js'
+import { GARDEN_DISTRICTS, isInsideFlowerDistrict, curvedRowOffset, fieldRowCount, fieldEdgeInset, insideRoundedField } from '../garden/districts.js'
 import { rng, fbm, noise2, heightAt, distToPath, PATH, DETAIL_BAND, NEAR } from '../world/terrain.js'
 import * as THREE from 'three'
 
@@ -29,19 +29,19 @@ function addDedicatedGardens(out, heads, density, random) {
     const rowCount = fieldRowCount(district, density)
     const rowPitch = (district.depth - endMargin * 2) / rowCount
     const alongSpacing = district.plantSpacing / Math.sqrt(0.65 + density * 0.35)
-    const xStart = district.x - district.width * 0.5 + 1.55
-    const xEnd = district.x + district.width * 0.5 - 1.55
-    const xLength = xEnd - xStart
-
     for (let row = 0; row < rowCount; row++) {
       const rowZ = district.z - district.depth * 0.5 + endMargin + rowPitch * (row + 0.5)
+      const inset = fieldEdgeInset(district, rowZ, -endMargin)
+      const xStart = district.x - district.width * 0.5 + endMargin + inset
+      const xEnd = district.x + district.width * 0.5 - endMargin - inset
+      const xLength = Math.max(0.1, xEnd - xStart)
       const stagger = row % 2 ? alongSpacing * 0.48 : 0
       for (let x = xStart + stagger; x <= xEnd; x += alongSpacing) {
         const u = THREE.MathUtils.clamp((x - xStart) / xLength, 0, 1)
         const bend = curvedRowOffset(u, row, district.rowAmplitude)
         const px = x + (random() - 0.5) * 0.10
         const pz = rowZ + bend + (random() - 0.5) * 0.12
-        if (Math.abs(pz - district.z) > district.depth * 0.5 - 0.7) continue
+        if (!insideRoundedField(district, px, pz, -0.65)) continue
 
         const baseScale = species.scale[0] + random() * (species.scale[1] - species.scale[0])
         const scale = baseScale * (0.96 + random() * 0.08)
