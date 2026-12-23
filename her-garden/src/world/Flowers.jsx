@@ -62,7 +62,7 @@ const frag = /* glsl */ `
   }
 `
 
-function layer(items, cellOf, tex, uniforms, msaa) {
+export function layer(items, cellOf, tex, uniforms, msaa) {
   const g = new THREE.InstancedBufferGeometry()
   const plane = new THREE.PlaneGeometry(1, 1)
   g.index = plane.index

@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { GARDENS, plantGardens, bedAt, gardenView, flowerGrid, toWorld, PATH_HALF, U0, U1, plantField, clampWalk, fieldAt, FIELDS, HOUSES, DISTANT_FIELDS, RING_R, WORLD_R, CANAL, CANAL_HALF, nearCanal, BLOOMS } from '../src/world/layout.js'
+import { REASON_PLACES, LOVE_BOX } from '../src/love/places.js'
+import { WORDS } from '../src/love/words.js'
 import { reelPose, reelTime, DUR } from '../src/reel/path.js'
 
 const { flowers } = plantGardens(1)
@@ -81,4 +83,24 @@ test('houses and painted fields keep off the flowers and water, and nobody walks
   for (const h of HOUSES) assert.ok(!fieldAt(h.x, h.z) && !bedAt(h.x, h.z) && !nearCanal(h.x, h.z, 6) && Math.hypot(h.x, h.z) > RING_R + 6)
   for (const d of DISTANT_FIELDS) assert.ok(Math.max(Math.abs(d.x), Math.abs(d.z)) - d.size / 2 > CANAL + CANAL_HALF)
   assert.ok(WORLD_R < CANAL - CANAL_HALF)
+})
+
+test('every garden and windmill field hides one reason she can reach', () => {
+  assert.equal(REASON_PLACES.length, 12)
+  assert.equal(WORDS.reasons.length, 12)
+  assert.equal(new Set(REASON_PLACES.map((p) => p.id)).size, 12)
+  for (const p of REASON_PLACES) {
+    const where = p.id.startsWith('windmill') ? fieldAt(p.x, p.z)?.id : GARDENS[bedAt(p.x, p.z)?.index]?.id
+    assert.equal(where, p.id)
+    assert.deepEqual(clampWalk(p.x, p.z), [p.x, p.z])
+  }
+})
+
+test('the letter is complete and the roses lie beyond where anyone can walk', () => {
+  assert.equal(WORDS.letter.length, 16)
+  assert.ok(WORDS.letter[0].startsWith('I wish you could see yourself'))
+  assert.ok(WORDS.letter.at(-1).endsWith('worthy of being understood.'))
+  assert.ok(!WORDS.letter.join(' ').match(/\b(she|her|hers)\b/i), 'the letter speaks to her')
+  assert.ok(LOVE_BOX.z0 > CANAL + CANAL_HALF && LOVE_BOX.z0 > WORLD_R)
+  for (const d of DISTANT_FIELDS) assert.ok(Math.abs(d.x) - d.size / 2 > LOVE_BOX.half || d.z - d.size / 2 > LOVE_BOX.z1 || d.z + d.size / 2 < LOVE_BOX.z0)
 })

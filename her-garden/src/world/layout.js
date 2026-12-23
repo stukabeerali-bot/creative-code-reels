@@ -74,7 +74,7 @@ export const DISTANT_FIELDS = (() => {
   const R = rng(17), out = [], W = 66
   for (let x = -396; x < 396; x += W) for (let z = -396; z < 396; z += W) {
     const cx = x + W / 2, cz = z + W / 2, size = W * 0.78
-    if (R() < 0.3 || Math.max(Math.abs(cx), Math.abs(cz)) - size / 2 < CANAL + 40) continue
+    if (R() < 0.3 || Math.max(Math.abs(cx), Math.abs(cz)) - size / 2 < CANAL + 62) continue
     out.push({ x: cx, z: cz, size, turned: R() < 0.5, base: Math.floor(R() * 7) })
   }
   return out

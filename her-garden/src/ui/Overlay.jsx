@@ -4,6 +4,8 @@ import { GARDENS, BLOOMS, FIELDS } from '../world/layout'
 import { setAmbience, setVolume } from '../audio/ambience'
 import { COARSE } from '../config'
 import Joystick from './Joystick'
+import { ReasonsPanel, NoteCard, Letter } from '../love/LoveUI'
+import SongPlayer from '../love/SongPlayer'
 
 const svg = (d) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
 const Icon = {
@@ -28,7 +30,7 @@ const hold = (key, value) => ({
 })
 
 export default function Overlay() {
-  const { time, mode, place, banner, card, menu, soundPanel, sound, volume, ready, set, travel, toggleAerial } = useGarden()
+  const { time, mode, place, banner, card, menu, soundPanel, sound, volume, ready, set, travel, toggleAerial, reasons, found, love, letter, song } = useGarden()
   const [hint, setHint] = useState(true)
   const aerial = mode === 'aerial'
 
@@ -43,12 +45,19 @@ export default function Overlay() {
     return () => clearTimeout(t)
   }, [ready])
 
+  // once the garden has arrived on screen, say what is hidden in it
+  useEffect(() => {
+    if (!ready || found.length) return
+    const t = setTimeout(() => useGarden.getState().announce('12 reasons are hidden here', 'Tap the floating hearts to read them'), 5500)
+    return () => clearTimeout(t)
+  }, [ready])
+
   const toggleSound = () => { setAmbience(!sound); set({ sound: !sound }) }
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
   const garden = card?.kind === 'flower' ? BLOOMS[card.garden] : null
 
   return (
-    <div className={`ui ${card ? 'has-card' : ''} ${menu ? 'has-menu' : ''}`}>
+    <div className={`ui ${card ? 'has-card' : ''} ${menu ? 'has-menu' : ''} ${reasons ? 'has-reasons' : ''} ${song ? 'has-song' : ''}`}>
       <div className={`loader ${ready ? 'done' : ''}`} role="status"><span>Planting the tulips…</span></div>
 
       <header className="topbar">
@@ -82,10 +91,12 @@ export default function Overlay() {
         <p className="hint">{aerial ? 'Drag to pan · pinch or scroll to zoom · tap a garden' : COARSE ? 'Joystick to walk · swipe to look · tap flowers and rabbits' : 'WASD to walk · drag to look · scroll to stroll · click flowers and rabbits'}</p>
       )}
 
+      {song && <SongPlayer />}
+
       {card && (
         <div className="card" role="dialog" aria-label={garden ? garden.name : card.title}>
           <button className="close" onClick={() => set({ card: null })} aria-label="Close">×</button>
-          {garden ? (
+          {card.kind === 'note' ? <NoteCard index={card.index} /> : card.kind === 'wish' ? <><strong>{card.title}</strong><p className="reason">{card.text}</p></> : garden ? (
             <>
               <strong>{garden.name.replace(' Garden', '')}</strong>
               <em>{garden.latin} · {garden.meaning}</em>
@@ -115,7 +126,13 @@ export default function Overlay() {
         </div>
       )}
 
-      {COARSE && !aerial && <Joystick />}
+      {reasons && <ReasonsPanel />}
+      {aerial && !menu && !reasons && !card && (
+        <button className="pill maplove" onClick={() => set({ love: !love })}>{love ? 'Show the gardens' : 'Read the roses ♥'}</button>
+      )}
+      <Letter />
+
+      {COARSE && !aerial && !letter && <Joystick />}
       {aerial && (
         <div className="mapkeys" role="group" aria-label="Map controls">
           <button className="pill icon" {...hold('turn', -1)} aria-label="Rotate left">⟲</button>
@@ -126,10 +143,12 @@ export default function Overlay() {
       )}
 
       <div className="dock">
-        <button className="pill" onClick={() => set({ menu: !menu, soundPanel: false, card: null })} aria-expanded={menu}>Gardens</button>
+        <button className="pill" onClick={() => set({ menu: !menu, soundPanel: false, card: null, reasons: false })} aria-expanded={menu}>Gardens</button>
+        <button className="pill hearts" onClick={() => set({ reasons: !reasons, menu: false, soundPanel: false, card: null })} aria-expanded={reasons} aria-label={`Reasons I love you, ${found.length} of 12 found`}>♥ {found.length}/12</button>
+        <button className="pill song-toggle" onClick={() => set({ song: !song })} aria-pressed={song} aria-label="Our song" title="Our song">♫<span className="long"> Our song</span></button>
         {aerial
-          ? <button className="pill" onClick={toggleAerial}>Back to walking</button>
-          : <button className="pill" onClick={() => travel('signpost')} disabled={place === 'signpost' || mode === 'travel'}>Return to signpost</button>}
+          ? <button className="pill" onClick={toggleAerial}><span className="long">Back to walking</span><span className="short">Walk</span></button>
+          : <button className="pill" onClick={() => travel('signpost')} disabled={place === 'signpost' || mode === 'travel'}><span className="long">Return to signpost</span><span className="short">Signpost</span></button>}
       </div>
     </div>
   )

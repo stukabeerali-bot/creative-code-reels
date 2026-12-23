@@ -1,4 +1,5 @@
-// After dark the fireflies gather and write the message in the air in front of the visitor.
+// After dark the fireflies gather and write the message in the sky above the signpost.
+// It stays there: walking or looking around does not drag it along. (The reel keeps it in front of its camera.)
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -10,6 +11,8 @@ import { MESSAGE, REEL } from '../config'
 import { reel } from '../reel/path'
 
 const HEART_PTS = 70
+const HOME = new THREE.Vector3(0, 4.5, -3)   // where the words hang, behind the signpost
+const HOME_SCALE = 1.9
 
 export default function FireflyWords({ text = MESSAGE }) {
   const { geo, points } = useMemo(() => {
@@ -83,7 +86,7 @@ export default function FireflyWords({ text = MESSAGE }) {
     return () => { dead = true }
   }, [geo, text])
 
-  const tmp = useMemo(() => ({ fwd: new THREE.Vector3(), want: new THREE.Vector3(), fresh: true }), [])
+  const tmp = useMemo(() => ({ fwd: new THREE.Vector3() }), [])
   useFrame(({ camera, size }, dt) => {
     const u = points.material.uniforms
     const mode = useGarden.getState().mode
@@ -98,20 +101,27 @@ export default function FireflyWords({ text = MESSAGE }) {
       u.uAlpha.value = sm(0.7, 0.95, night) * (mode === 'aerial' ? 0 : 1)
     }
     points.visible = u.uAlpha.value > 0.01
-    if (!points.visible) { tmp.fresh = true; return }
-    const dist = 6
-    camera.getWorldDirection(tmp.fwd)
-    u.uR.value.setFromMatrixColumn(camera.matrixWorld, 0)
-    u.uU.value.setFromMatrixColumn(camera.matrixWorld, 1)
-    const halfH = Math.tan((camera.fov * Math.PI) / 360) * dist
-    const short = size.height < 500                      // phones held sideways: larger, clearer words
-    u.uScale.value = Math.min(short ? 1.4 : 1, (halfH * camera.aspect * 2 * 0.86) / width.current)
-    // dots are sized from the words' width on screen, so small screens don't pile them into a blob
-    u.uDot.value = THREE.MathUtils.clamp((u.uScale.value * width.current * size.height) / (halfH * 2) / 440, 0.45, 1.1)
-    tmp.want.copy(camera.position).addScaledVector(tmp.fwd, dist).addScaledVector(u.uU.value, halfH * (short ? 0.38 : 0.52))
-    if (REEL || tmp.fresh) u.uAnchor.value.copy(tmp.want)
-    else u.uAnchor.value.lerp(tmp.want, 1 - Math.exp(-dt * 3))
-    tmp.fresh = false
+    if (!points.visible) return
+    const tanHalf = Math.tan((camera.fov * Math.PI) / 360)
+    let dist
+    if (REEL) {
+      dist = 6
+      camera.getWorldDirection(tmp.fwd)
+      u.uR.value.setFromMatrixColumn(camera.matrixWorld, 0)
+      u.uU.value.setFromMatrixColumn(camera.matrixWorld, 1)
+      u.uScale.value = Math.min(1, (tanHalf * dist * camera.aspect * 2 * 0.86) / width.current)
+      u.uAnchor.value.copy(camera.position).addScaledVector(tmp.fwd, dist).addScaledVector(u.uU.value, tanHalf * dist * 0.52)
+    } else {
+      // fixed in place; it only turns upright to face whoever is reading, so it is never mirrored
+      u.uAnchor.value.copy(HOME)
+      const dx = HOME.x - camera.position.x, dz = HOME.z - camera.position.z, flat = Math.hypot(dx, dz)
+      if (flat > 0.5) u.uR.value.set(-dz / flat, 0, dx / flat)
+      u.uU.value.set(0, 1, 0)
+      u.uScale.value = HOME_SCALE
+      dist = Math.max(3, camera.position.distanceTo(HOME))
+    }
+    // dots are sized from the words' width on screen, so distant words don't pile into a blob
+    u.uDot.value = THREE.MathUtils.clamp((u.uScale.value * width.current * size.height) / (tanHalf * dist * 2) / 440, 0.4, 1.1)
   })
   return <primitive object={points} />
 }

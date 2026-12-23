@@ -6,11 +6,20 @@ A 3D Dutch flower farm you can walk around, made with React, Three.js (React Thr
 - A **wooden signpost** with six arrows. Click one to travel there, and return at any time.
 - **Six windmill flower fields** around the gardens, joined by a road, with tulips in six colours (pick N, NE, SE, S, SW or NW in the Gardens menu, or tap a windmill). Canals with moving water surround the estate.
 - Dutch countryside: windmills, farmhouses, fields, trees, sky and clouds.
-- **Day, sunset and night.** At night the flowers glow and the fireflies write a message.
+- **Day, sunset and night.** At night the flowers glow and the fireflies write a message in the sky above the signpost.
 - Clickable flowers and rabbits, butterflies, nature sounds, an aerial map.
 - A 20-second looping **reel** that you can save as a video.
 
 Original project by **[@arpita_techai](https://instagram.com/arpita_techai)**.
+
+## The love touches
+- **12 floating hearts**, one in each garden and windmill field, each holding a reason.
+- **Shooting stars** after dark: tap one to read a wish.
+- **I LOVE YOU** in red roses, visible only from the aerial map.
+- **The secret ending:** find all 12 and lanterns rise, then the letter opens.
+- **Our song:** the ♫ button opens Spotify's official player. No recording is stored here.
+
+Edit the words with `node tools/words.mjs open`, change `tools/words.json`, then `node tools/words.mjs save`.
 
 ## Run it
 You need **Node.js 18+** (https://nodejs.org).

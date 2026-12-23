@@ -99,3 +99,39 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 @media (max-width: 700px) {
   .mills span { width: 100%; margin: 4px 0 0; text-align: center; }
 }
+
+/* reasons, notes and the letter */
+.card p.reason { font: 600 19px/1.4 var(--serif); }
+.reasons { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--bottom) + 54px); width: min(440px, calc(100% - 24px)); max-height: calc(100% - 200px); overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; z-index: 5; touch-action: pan-y; }
+.reasons strong { font: 600 italic 22px/1.2 var(--serif); padding: 2px 8px 4px; }
+.reasons button { display: flex; gap: 10px; align-items: flex-start; flex: none; min-height: 40px; padding: 9px 10px; border: 0; border-radius: 12px; background: none; text-align: left; line-height: 1.35; }
+.reasons button:hover { background: rgba(255, 255, 255, 0.16); }
+.reasons b { color: #ff8fb0; }
+.reasons .hidden-one { color: var(--soft); }
+.reasons .surprise { justify-content: center; background: #b3143d; font-size: 15px; }
+.reasons .closing { justify-content: center; color: #ffe08a; }
+.letter { position: fixed; inset: 0; display: grid; place-items: center; padding: 12px; background: rgba(8, 8, 24, 0.45); pointer-events: auto; z-index: 9; }
+.letter article { position: relative; width: min(560px, 100%); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow: auto; padding: 26px 24px 24px; border-radius: 18px; background: #fbf3e4; color: #33241d; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); text-align: left; touch-action: pan-y; overscroll-behavior: contain; -webkit-user-select: text; user-select: text; }
+.letter h2 { margin: 0 0 8px; font: 400 40px/1.3 'Great Vibes', cursive; color: #8e0e2a; text-align: center; }
+.letter p { margin: 0 0 14px; font: 500 18px/1.55 var(--serif); }
+.letter .close { position: sticky; top: -18px; float: right; margin: -18px -14px 0 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fbf3e4; color: #33241d; font-size: 28px; }
+.letter .pill { display: flex; margin: 6px auto 0; background: #8e0e2a; border-color: #8e0e2a; }
+.dock .hearts { color: #ffd0de; padding: 0 12px; }
+.maplove { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--bottom) + 54px); white-space: nowrap; background: rgba(142, 14, 42, 0.85); }
+.dock .short { display: none; }
+@media (max-width: 440px) { .dock .long { display: none; } .dock .short { display: inline; } }
+@media (max-width: 700px) { .has-reasons .joystick { display: none; } .maplove { bottom: calc(var(--bottom) + 162px); } }
+@media (max-height: 500px) { .maplove { left: var(--side); transform: none; bottom: calc(var(--bottom) + 56px); } }
+@media (max-height: 500px) { .reasons { max-height: calc(100% - 130px); } .has-reasons .joystick { display: none; } }
+
+/* our song */
+.song { position: absolute; right: var(--side); top: 72px; width: 300px; padding: 4px 8px 8px; }
+.song div { display: flex; justify-content: space-between; align-items: center; }
+.song strong { font: 600 italic 18px var(--serif); padding-left: 4px; }
+.song div button { width: 40px; height: 34px; border: 0; background: none; font-size: 24px; }
+.song iframe { display: block; width: 100%; height: 80px; border: 0; border-radius: 12px; }
+@media (max-width: 700px) and (min-height: 501px) { .song { left: 12px; right: 12px; width: auto; top: auto; bottom: calc(var(--bottom) + 212px); } }
+@media (max-height: 500px) { .song { top: auto; bottom: calc(var(--bottom) + 110px); width: 262px; } }
+.dock .song-toggle { padding: 0 14px; }
+.dock .song-toggle[aria-pressed='true'] { background: rgba(142, 14, 42, 0.85); }
+@media (max-width: 700px) { .dock .song-toggle .long { display: none; } }

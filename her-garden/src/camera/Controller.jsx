@@ -8,6 +8,8 @@ import { windUniforms } from '../shaders/wind'
 import { GARDENS, BLOOMS, FIELDS, HOME_VIEW, gardenView, bedAt, fieldAt, clampWalk } from '../world/layout'
 import { chime } from '../audio/ambience'
 import { params } from '../config'
+import { LOVE_BOX } from '../love/places'
+import { WORDS } from '../love/words'
 
 const EYE = 1.55
 const clamp = THREE.MathUtils.clamp
@@ -56,6 +58,15 @@ export default function Controller() {
     s.focus = null; s.f = 0; s.scroll = 0
   }
 
+  // the map either looks over the gardens or reads the message in roses beyond the south canal
+  const frame = (love) => {
+    const m = s.map
+    if (!love) { Object.assign(m, { x: 0, z: 0, az: 0, tilt: 0.62, dist: 95 }); return }
+    const portrait = size.width < size.height, t = Math.tan((camera.fov * Math.PI) / 360)
+    const d = Math.max((LOVE_BOX.half * 1.07) / (t * (size.width / size.height)), ((LOVE_BOX.z1 - LOVE_BOX.z0) * 0.72) / t)
+    Object.assign(m, { x: 0, z: (LOVE_BOX.z0 + LOVE_BOX.z1) / 2, az: 0, tilt: 0.12, dist: d / (portrait ? 1.45 : 1) })
+  }
+
   // opening glide from above the gardens down to the signpost
   useEffect(() => {
     if (params.has('nointro')) return
@@ -71,12 +82,18 @@ export default function Controller() {
       const to = st.request.to
       Object.assign(s, viewOf(to, size.width < size.height))
       s.last = to
+      if (st.ending && to === 'signpost') s.pitch = 0.17
       startTravel(2.6, to)
       useGarden.setState({ mode: 'travel', place: null })
     } else if (st.mode !== prev.mode && (st.mode === 'aerial' || prev.mode === 'aerial') && st.mode !== 'travel') {
-      if (st.mode === 'aerial') { s.map.x = s.x * 0.5; s.map.z = s.z * 0.5; s.map.az = s.yaw }
+      if (st.mode === 'aerial') {
+        s.map.x = s.x * 0.5; s.map.z = s.z * 0.5; s.map.az = s.yaw
+        // the first time the map opens, it shows the message
+        if (!s.sawLove) { s.sawLove = true; useGarden.setState({ love: true }) }
+      }
       startTravel(1.4, null)
     }
+    if (st.love !== prev.love && st.mode === 'aerial') { frame(st.love); startTravel(1.6, null) }
     if (st.card === null && prev.card) s.focus = null
   }), [s, camera, size])
 
@@ -99,7 +116,7 @@ export default function Controller() {
       let hit = null
       for (const t of live.targets) {
         const h = t.object && ray.intersectObject(t.object, true)[0]
-        if (h && (!hit || h.distance < hit.distance)) hit = { kind: 'target', distance: h.distance, t }
+        if (h && h.distance < (t.reach || Infinity) && (!hit || h.distance < hit.distance)) hit = { kind: 'target', distance: h.distance, t }
       }
       if (hit) return hit
       for (const r of live.rabbits) {
@@ -121,8 +138,14 @@ export default function Controller() {
         else if (Math.hypot(p.x, p.z) < 10) st.travel('signpost')
         return
       }
+      if (live.starHit?.(rayAt(e).ray)) {
+        s.wish = ((s.wish ?? -1) + 1) % WORDS.wishes.length
+        chime('flower')
+        st.set({ card: { kind: 'wish', title: 'Make a wish ✨', text: WORDS.wishes[s.wish] }, menu: false })
+        return
+      }
       const hit = under(e)
-      if (!hit) { st.set({ card: null, menu: false, soundPanel: false }); return }
+      if (!hit) { st.set({ card: null, menu: false, soundPanel: false, reasons: false }); return }
       if (hit.kind === 'target') return hit.t.onPick()
       if (hit.kind === 'rabbit') {
         hit.r.react()
@@ -171,19 +194,20 @@ export default function Controller() {
           if (after > 10) m.dist = clamp((m.dist * before) / after, 18, 190)
           m.az += Math.atan2(p.y - o.y, p.x - o.x) - Math.atan2(e.clientY - o.y, e.clientX - o.x)
         } else if (p.button === 2 || e.shiftKey) {   // turn and tilt
-          m.az -= dx * 0.006
+          m.az += dx * 0.006
           m.tilt = clamp(m.tilt - dy * 0.004, 0.05, 1.15)
-        } else {                                     // pan
+        } else {                                     // pan: the view moves the way the finger does
           const k = (m.dist / size.height) * 1.1, c = Math.cos(m.az), sn = Math.sin(m.az)
-          m.x = clamp(m.x - (dx * c - dy * sn) * k, -90, 90)
-          m.z = clamp(m.z - (dx * sn + dy * c) * k, -90, 90)
+          m.x = clamp(m.x + (dx * c - dy * sn) * k, -90, 90)
+          m.z = clamp(m.z + (dx * sn + dy * c) * k, -90, 170)
         }
       } else if (p.moved > 4 && st.mode === 'walk') {
         leave()
         el.style.cursor = 'grabbing'
         const k = (e.pointerType === 'mouse' ? 1.6 : 2.6) / Math.max(size.height, 500)
-        s.yaw -= dx * k
-        s.pitch = clamp(s.pitch + dy * k, -0.75, 0.6)
+        // drag right to look right, drag down to look down
+        s.yaw += dx * k
+        s.pitch = clamp(s.pitch - dy * k, -0.75, 0.6)
       }
       p.x = e.clientX; p.y = e.clientY
     }
@@ -203,7 +227,7 @@ export default function Controller() {
     const typing = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
     const onKeyDown = (e) => {
       if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.code === 'Escape') { leave(); state().set({ menu: false, soundPanel: false }) }
+      if (e.code === 'Escape') { leave(); state().set({ menu: false, soundPanel: false, reasons: false }) }
       if (e.code === 'KeyM' && !e.repeat) state().toggleAerial()
       if (e.code.startsWith('Arrow')) e.preventDefault()
       s.keys.add(e.code)
@@ -252,7 +276,7 @@ export default function Controller() {
       const f2 = clamp(axis('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown') - input.y, -1, 1)
       const r2 = clamp(axis('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft') + input.x, -1, 1)
       m.x = clamp(m.x + (sn * f2 + c * r2) * pan, -90, 90)
-      m.z = clamp(m.z + (-c * f2 + sn * r2) * pan, -90, 90)
+      m.z = clamp(m.z + (-c * f2 + sn * r2) * pan, -90, 170)
       m.az += clamp((k.has('KeyE') ? 1 : 0) - (k.has('KeyQ') ? 1 : 0) + input.turn, -1, 1) * dt * 1.4
       m.dist = clamp(m.dist * Math.exp(input.zoom * dt * 1.2), 18, 190)
     }

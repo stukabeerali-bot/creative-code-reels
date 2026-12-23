@@ -13,6 +13,10 @@ import Moonflowers from './night/Moonflowers'
 import { Sky, Clouds } from './world/Sky'
 import { Ground } from './world/Ground'
 import Water from './world/Water'
+import Hearts from './love/Hearts'
+import LoveRoses from './love/LoveRoses'
+import ShootingStars from './love/ShootingStars'
+import Lanterns from './love/Lanterns'
 import Grass from './world/Grass'
 import Flowers from './world/Flowers'
 import Countryside from './world/Countryside'
@@ -87,6 +91,7 @@ export default function World() {
       <Flowers step={q.step} msaa={q.msaa > 0} />
       <Countryside />
       <Signpost />
+      {!REEL && <><Hearts /><LoveRoses msaa={q.msaa > 0} /><ShootingStars /><Lanterns /></>}
       <Rabbits count={q.rabbits} />
       <Butterflies count={q.butterflies} />
       <Airborne />

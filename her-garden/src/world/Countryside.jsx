@@ -7,6 +7,7 @@ import { windUniforms } from '../shaders/wind'
 import { tod } from '../night/tod'
 import { GARDENS, FIELDS, FIELD_U0, MILL_U, HOUSES, DISTANT_FIELDS, fieldAt, nearCanal, U0, U1, halfWidth, toWorld, dirOf } from './layout'
 import { textPlane } from './text'
+import { inLoveBox } from '../love/places'
 import { live, useGarden } from '../store'
 
 const std = (color, extra) => new THREE.MeshLambertMaterial({ color, ...extra })
@@ -92,7 +93,7 @@ function Trees() {
       const a = R() * Math.PI * 2, r = 57 + Math.pow(R(), 1.4) * 150
       const x = Math.cos(a) * r, z = Math.sin(a) * r
       // never in a flower field, a canal or a house
-      if (fieldAt(x, z) || fieldAt(x * 0.95, z * 0.95) || nearCanal(x, z, 3)) continue
+      if (inLoveBox(x, z, 4) || fieldAt(x, z) || fieldAt(x * 0.95, z * 0.95) || nearCanal(x, z, 3)) continue
       if (HOUSES.some((h) => Math.hypot(x - h.x, z - h.z) < 9)) continue
       if (DISTANT_FIELDS.some((d) => Math.max(Math.abs(x - d.x), Math.abs(z - d.z)) < d.size / 2 + 3)) continue
       const poplar = R() < 0.25, h = 2 + R() * 2.2, w = poplar ? 0.9 + R() * 0.3 : 1.6 + R() * 1.3
