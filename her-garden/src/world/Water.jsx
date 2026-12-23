@@ -26,6 +26,11 @@ const frag = /* glsl */ `
     col += sky * clamp((slope.x + slope.y) * 1.4, -0.12, 0.2);          // ripples you can see from above
     col += vec3(1.0, 0.9, 0.7) * pow(max(dot(R, uSun), 0.0), 180.0) * 1.2 * (1.0 - uNight);
     col += vec3(0.6, 0.7, 1.0) * pow(max(dot(R, uMoon), 0.0), 140.0) * 2.0 * uNight;
+    // a broken, sparkling path of light under the moon, and under the setting sun
+    vec2 toward = normalize(R.xz);
+    float sparkle = smoothstep(0.62, 1.0, 0.5 + 0.5 * sin(p.x * 5.1 + uTime * 1.7 + sin(p.y * 2.3)) * sin(p.y * 6.7 - uTime * 2.3 + sin(p.x * 1.9))) * calm;
+    col += vec3(0.75, 0.83, 1.0) * pow(max(dot(toward, normalize(uMoon.xz)), 0.0), 110.0) * (0.22 + 1.7 * sparkle) * uNight;
+    col += vec3(1.0, 0.55, 0.22) * pow(max(dot(toward, normalize(uSun.xz)), 0.0), 60.0) * (0.25 + 1.6 * sparkle) * uDusk;
     gl_FragColor = vec4(mix(col, uFog, smoothstep(uFogRange.x, uFogRange.y, dist)), 1.0);
   }
 `

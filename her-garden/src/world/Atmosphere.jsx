@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { rng } from './terrain'
 import { windUniforms } from '../shaders/wind'
+import { GARDENS, U0, U1, halfWidth, toWorld } from './layout'
 
 const camU = { uCam: { value: new THREE.Vector3() } }
 
@@ -39,7 +40,7 @@ export function Pollen({ count = 1600 }) {
 /** occasional petals drifting down through the air, tumbling */
 export function DriftingPetals({ count = 160 }) {
   const mesh = useMemo(() => {
-    const g = new THREE.PlaneGeometry(0.07, 0.045, 2, 1)
+    const g = new THREE.PlaneGeometry(0.09, 0.058, 2, 1)
     const p = g.attributes.position
     for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(p.getX(i)) * 0.4) // slight curl
     const R = rng(21), seeds = new Float32Array(count * 4), col = new Float32Array(count * 3)
@@ -67,6 +68,53 @@ export function DriftingPetals({ count = 160 }) {
           vec3 p = rot(vec3(t * 1.7 + aSeed.w * 9.0, t * 1.1 + aSeed.w * 4.0, t * 0.7)) * position;
           vU = uv; vCol = aCol * (0.75 + 0.25 * sin(t * 2.0 + aSeed.w * 30.0));
           if (distance(c, uCam) < 1.6) p = vec3(0.0);
+          gl_Position = projectionMatrix * viewMatrix * vec4(c + p, 1.0);
+        }`,
+      fragmentShader: `varying vec3 vCol; varying vec2 vU; void main(){ vec2 q = vU * 2.0 - 1.0; if (dot(q, q) > 1.0) discard; gl_FragColor = vec4(vCol, 1.0); }`,
+    })
+    const o = new THREE.Mesh(ig, m)
+    o.frustumCulled = false
+    return o
+  }, [count])
+  return <primitive object={mesh} />
+}
+
+/** petals lifting off each rose and tulip garden in its own colour, carried along by the breeze */
+export function GardenPetals({ count = 260 }) {
+  const mesh = useMemo(() => {
+    const g = new THREE.PlaneGeometry(0.11, 0.075, 2, 1)
+    const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(p.getX(i)) * 0.45)
+    const R = rng(63), n = count * GARDENS.length
+    const base = new Float32Array(n * 4), col = new Float32Array(n * 3), c = new THREE.Color()
+    GARDENS.forEach((garden, gi) => {
+      for (let i = 0; i < count; i++) {
+        const k = gi * count + i, u = U0 + Math.sqrt(R()) * (U1 - U0)
+        const [x, z] = toWorld(garden, u, (R() * 2 - 1) * halfWidth(u))
+        base.set([x, z, R(), R()], k * 4)
+        c.set(garden.color).offsetHSL(0, 0, (R() - 0.3) * 0.14)
+        col.set([c.r, c.g, c.b], k * 3)
+      }
+    })
+    const ig = new THREE.InstancedBufferGeometry().copy(g)
+    ig.setAttribute('aBase', new THREE.InstancedBufferAttribute(base, 4))
+    ig.setAttribute('aCol', new THREE.InstancedBufferAttribute(col, 3))
+    ig.instanceCount = n
+    const m = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      uniforms: { uTime: windUniforms.uTime },
+      vertexShader: `uniform float uTime; attribute vec4 aBase; attribute vec3 aCol; varying vec3 vCol; varying vec2 vU;
+        void main(){
+          float seed = aBase.z, life = fract(uTime * (0.055 + seed * 0.05) + aBase.w);
+          vec3 c = vec3(aBase.x, 0.55 + sin(life * 3.14159) * (0.7 + seed * 1.6), aBase.y);
+          c.x += life * 3.6 + sin(uTime * 1.1 + seed * 25.0) * 0.45;
+          c.z += life * 1.7 + cos(uTime * 0.9 + seed * 31.0) * 0.4;
+          float a = uTime * (1.3 + seed) + seed * 40.0, b = uTime * 0.9 + aBase.w * 20.0;
+          vec3 p = position * smoothstep(0.0, 0.12, life) * (1.0 - smoothstep(0.85, 1.0, life));
+          p.xy = mat2(cos(a), sin(a), -sin(a), cos(a)) * p.xy;
+          p.yz = mat2(cos(b), sin(b), -sin(b), cos(b)) * p.yz;
+          vU = uv; vCol = aCol * (0.9 + 0.3 * sin(a * 1.3));
+          if (distance(c, cameraPosition) < 1.2) p = vec3(0.0);
           gl_Position = projectionMatrix * viewMatrix * vec4(c + p, 1.0);
         }`,
       fragmentShader: `varying vec3 vCol; varying vec2 vU; void main(){ vec2 q = vU * 2.0 - 1.0; if (dot(q, q) > 1.0) discard; gl_FragColor = vec4(vCol, 1.0); }`,

@@ -5,20 +5,20 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGarden, live, input } from '../store'
 import { windUniforms } from '../shaders/wind'
-import { GARDENS, BLOOMS, FIELDS, HOME_VIEW, gardenView, bedAt, fieldAt, clampWalk } from '../world/layout'
+import { GARDENS, BLOOMS, FIELDS, SPOTS, BENCH, HOME_VIEW, gardenView, bedAt, fieldAt, clampWalk } from '../world/layout'
 import { chime } from '../audio/ambience'
 import { params } from '../config'
 import { LOVE_BOX } from '../love/places'
 import { WORDS } from '../love/words'
 
-const EYE = 1.55
+const EYE = 1.55, SIT_EYE = 1.12
 const clamp = THREE.MathUtils.clamp
 const RABBIT_LINES = ['wiggles her nose at you!', 'does a happy twirl for you!', 'thinks you smell like roses.', 'would like to walk with you.', 'found you a lucky petal!']
 const RABBIT_NAMES = ['Clover', 'Biscuit', 'Poppy', 'Mochi', 'Hazel', 'Pip']
 
 function viewOf(to, portrait) {
   if (to === 'signpost') return { ...HOME_VIEW, z: portrait ? 6.5 : HOME_VIEW.z }
-  const field = FIELDS.find((f) => f.id === to)
+  const field = [...FIELDS, ...SPOTS].find((f) => f.id === to)
   if (field) return { ...field.view }
   return gardenView(GARDENS.find((g) => g.id === to))
 }
@@ -31,7 +31,7 @@ export default function Controller() {
   const portrait = size.width < size.height
   const s = useMemo(() => ({
     ...viewOf('signpost', window.innerWidth < window.innerHeight),
-    scroll: 0, keys: new Set(), pointers: new Map(), travel: null, focus: null, f: 0, last: '', seen: 0,
+    scroll: 0, active: 0, sitting: 0, looked: false, keys: new Set(), pointers: new Map(), travel: null, focus: null, f: 0, last: '', seen: 0,
     map: { x: 0, z: 0, az: 0, tilt: 0.62, dist: 85 },
     pos: new THREE.Vector3(), quat: new THREE.Quaternion(),
   }), [])
@@ -48,6 +48,9 @@ export default function Controller() {
       const m = s.map, d = m.dist * (size.width < size.height ? 1.45 : 1)
       pos.set(m.x - Math.sin(m.az) * Math.sin(m.tilt) * d, Math.cos(m.tilt) * d, m.z + Math.cos(m.az) * Math.sin(m.tilt) * d)
       quat.setFromRotationMatrix(tmp.m.lookAt(pos, tmp.w.set(m.x, 0, m.z), camera.up))
+    } else if (useGarden.getState().seated) {
+      pos.set(BENCH.x, SIT_EYE, BENCH.z)
+      walkQuat(s.yaw, s.pitch, quat)
     } else {
       pos.set(s.x, EYE, s.z)
       walkQuat(s.yaw, s.pitch, quat)
@@ -72,12 +75,20 @@ export default function Controller() {
     if (params.has('nointro')) return
     camera.position.set(14, 30, 46)
     camera.lookAt(0, 0, -6)
-    startTravel(4.5, null)
+    startTravel(5.5, null)
     useGarden.getState().set({ mode: 'travel' })
   }, [])
 
   // travel requests from the signpost, the menu and the map; switching the map on and off
   useEffect(() => useGarden.subscribe((st, prev) => {
+    // sitting down on the bench, facing north to the moon, and getting up again
+    if (st.seated && !prev.seated) {
+      s.yaw = 0; s.pitch = 0.04; s.sitting = 0; s.looked = false; s.last = 'bench'
+      startTravel(2.2, null)
+    } else if (!st.seated && prev.seated) {
+      s.x = BENCH.x; s.z = BENCH.z + 2.6; s.pitch = -0.24
+      if (st.mode === 'walk' && st.request === prev.request) startTravel(1.4, null)
+    }
     if (st.request !== prev.request && st.request) {
       const to = st.request.to
       Object.assign(s, viewOf(to, size.width < size.height))
@@ -147,6 +158,7 @@ export default function Controller() {
       const hit = under(e)
       if (!hit) { st.set({ card: null, menu: false, soundPanel: false, reasons: false }); return }
       if (hit.kind === 'target') return hit.t.onPick()
+      if (st.seated) return
       if (hit.kind === 'rabbit') {
         hit.r.react()
         live.burst?.(tmp.v.copy(hit.r.centre).setY(hit.r.centre.y + 0.3), '#ffd1dc', true)
@@ -204,6 +216,7 @@ export default function Controller() {
       } else if (p.moved > 4 && st.mode === 'walk') {
         leave()
         el.style.cursor = 'grabbing'
+        s.active = performance.now(); s.looked = true
         const k = (e.pointerType === 'mouse' ? 1.6 : 2.6) / Math.max(size.height, 500)
         // drag right to look right, drag down to look down
         s.yaw += dx * k
@@ -222,12 +235,12 @@ export default function Controller() {
       const d = e.deltaY * (e.deltaMode === 1 ? 32 : 1)
       const { mode } = state()
       if (mode === 'aerial') s.map.dist = clamp(s.map.dist * Math.exp(d * 0.0012), 18, 190)
-      else if (mode === 'walk') { leave(); s.scroll = clamp(s.scroll + d * 0.012, -9, 9) }
+      else if (mode === 'walk') { s.active = performance.now(); leave(); s.scroll = clamp(s.scroll + d * 0.012, -9, 9) }
     }
     const typing = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
     const onKeyDown = (e) => {
-      if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.code === 'Escape') { leave(); state().set({ menu: false, soundPanel: false, reasons: false }) }
+      if (typing(e) || e.ctrlKey || e.metaKey || e.altKey || !state().entered) return
+      if (e.code === 'Escape') { leave(); state().set({ menu: false, soundPanel: false, reasons: false, bouquetOpen: false, seated: false }) }
       if (e.code === 'KeyM' && !e.repeat) state().toggleAerial()
       if (e.code.startsWith('Arrow')) e.preventDefault()
       s.keys.add(e.code)
@@ -249,7 +262,15 @@ export default function Controller() {
     const side = clamp((k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) + input.x, -1, 1)
     const turn = clamp((k.has('ArrowRight') || k.has('KeyE') ? 1 : 0) - (k.has('ArrowLeft') || k.has('KeyQ') ? 1 : 0) + input.turn, -1, 1)
 
-    if (st.mode === 'walk') {
+    if (st.mode === 'walk' && st.seated) {
+      if (fwd || side || Math.abs(s.scroll) > 0.5) st.set({ seated: false })
+      s.yaw += turn * dt * 1.2
+      // once settled, the view drifts slowly up to the stars, unless the visitor looks around
+      if (!s.travel) s.sitting += dt
+      // (a phone held sideways tilts less, so the moon stays in the picture)
+      if (!s.looked) s.pitch = 0.04 + (size.width < size.height ? 0.48 : 0.34) * THREE.MathUtils.smoothstep(s.sitting, 0.8, 8)
+    } else if (st.mode === 'walk') {
+      if (fwd || side || turn || Math.abs(s.scroll) > 0.5) s.active = performance.now()
       const speed = (k.has('ShiftLeft') || k.has('ShiftRight') ? 7 : 3.4)
       const forward = fwd * speed - s.scroll * 1.1
       if (fwd || side || Math.abs(s.scroll) > 0.5) { if (st.card) st.set({ card: null }); s.focus = null }
@@ -283,18 +304,18 @@ export default function Controller() {
 
     if (s.travel) {
       const tr = s.travel
-      tr.t = Math.min(1, tr.t + Math.min(dtRaw, 0.25) / tr.dur)
+      // the opening glide waits behind the welcome page until it is tapped
+      if (st.entered) tr.t = Math.min(1, tr.t + Math.min(dtRaw, 0.25) / tr.dur)
       const e = tr.t * tr.t * (3 - 2 * tr.t)
       // where we are heading: the walking pose, or the map
-      if (st.mode === 'aerial') pose(s.pos, s.quat)
-      else { s.pos.set(s.x, EYE, s.z); walkQuat(s.yaw, s.pitch, s.quat) }
+      pose(s.pos, s.quat)
       camera.position.lerpVectors(tr.from, s.pos, e)
       camera.position.y += Math.sin(Math.PI * e) * Math.min(3.2, tr.from.distanceTo(s.pos) * 0.2)
       camera.quaternion.slerpQuaternions(tr.fromQ, s.quat, e)
       if (tr.t >= 1) {
         s.travel = null
         if (st.mode === 'travel') {
-          const g = [...GARDENS, ...FIELDS].find((x) => x.id === tr.arrive)
+          const g = [...GARDENS, ...FIELDS, ...SPOTS].find((x) => x.id === tr.arrive)
           st.set({ mode: 'walk', place: tr.arrive || 'signpost' })
           if (g) st.announce(g.name, g.meaning)
           else if (tr.arrive) st.announce('Central signpost', 'Choose your next garden')
@@ -309,6 +330,8 @@ export default function Controller() {
       camera.position.copy(s.pos)
       camera.quaternion.copy(s.quat)
     }
+    const moving = st.mode === 'walk' && !st.seated && performance.now() - s.active < 1100
+    if (moving !== st.moving) st.set({ moving })
     windUniforms.uPointerOn.value = THREE.MathUtils.damp(windUniforms.uPointerOn.value, live.time - s.seen < 1.5 ? 1 : 0, 3, dt)
     live.view = { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: s.yaw, pitch: s.pitch, map: { ...s.map } }
   })

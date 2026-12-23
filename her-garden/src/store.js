@@ -9,6 +9,12 @@ function loadFound() {
   try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter((i) => Number.isInteger(i) && i >= 0 && i < 12) } catch { return [] }
 }
 
+const BKEY = 'garden-bouquet'
+function loadBouquet() {
+  try { return [...new Set(JSON.parse(localStorage.getItem(BKEY) || '[]').filter((i) => Number.isInteger(i) && i >= 0 && i < 6))] } catch { return [] }
+}
+const query = new URLSearchParams(window.location.search)
+
 // state shared by the interface and the 3D scene. Per-frame values live in `live`.
 export const useGarden = create((set, get) => ({
   time: TIMES.includes(start) ? start : 'day',
@@ -27,19 +33,30 @@ export const useGarden = create((set, get) => ({
   ending: false,         // lanterns are rising
   love: false,           // the map is looking at the message in roses
   song: false,           // the player for our song is open
+  entered: (query.has('nointro') || query.has('reel')) && !query.has('welcome'),   // past the opening page
+  seated: false,         // sitting on the bench
+  moving: false,         // walking or looking around: the buttons fade out of the way
+  bouquet: loadBouquet(),// gardens a flower has been picked from
+  bouquetOpen: false,
+  addBloom: (g) => {
+    if (g > 5 || get().bouquet.includes(g)) return
+    const bouquet = [...get().bouquet, g]
+    try { localStorage.setItem(BKEY, JSON.stringify(bouquet)) } catch { /* private browsing */ }
+    set({ bouquet, ...(bouquet.length === 6 ? { bouquetOpen: true, card: null } : {}) })
+  },
   openNote: (i) => {
     const found = get().found.includes(i) ? get().found : [...get().found, i]
     try { localStorage.setItem(KEY, JSON.stringify(found)) } catch { /* private browsing */ }
-    set({ found, card: { kind: 'note', index: i }, reasons: false, menu: false, soundPanel: false })
+    set({ found, card: { kind: 'note', index: i }, reasons: false, bouquetOpen: false, menu: false, soundPanel: false })
   },
   startEnding: () => {
-    set({ ending: true, time: 'night', letter: false, reasons: false })
+    set({ ending: true, time: 'night', letter: false, reasons: false, bouquetOpen: false, seated: false })
     get().travel('signpost')
   },
   request: null,         // { to: 'signpost' | garden id, n } consumed by the camera
   set: (p) => set(p),
-  travel: (to) => set({ request: { to, n: (get().request?.n || 0) + 1 }, menu: false, reasons: false, card: null, banner: null }),
-  toggleAerial: () => set({ mode: get().mode === 'aerial' ? 'walk' : 'aerial', card: null, menu: false, reasons: false, love: false, banner: null }),
+  travel: (to) => set({ request: { to, n: (get().request?.n || 0) + 1 }, menu: false, reasons: false, card: null, banner: null, seated: false, bouquetOpen: false }),
+  toggleAerial: () => set({ mode: get().mode === 'aerial' ? 'walk' : 'aerial', card: null, menu: false, reasons: false, love: false, banner: null, seated: false, bouquetOpen: false }),
   announce: (title, subtitle) => set({ banner: { title, subtitle, id: Math.random() } }),
 }))
 

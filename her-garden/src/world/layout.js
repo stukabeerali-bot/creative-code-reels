@@ -81,7 +81,15 @@ export const DISTANT_FIELDS = (() => {
 })()
 export const nearCanal = (x, z, margin = 0) => Math.abs(Math.abs(x) - CANAL) < CANAL_HALF + margin || Math.abs(Math.abs(z) - CANAL) < CANAL_HALF + margin
 
-/** keeps a visitor inside the canals, and outside the signpost and the windmills */
+/** the bench just behind the signpost, and the stretch of north canal where the swans live */
+export const BENCH = { x: 1.6, z: -4.4 }
+export const SWANS = { x: 0, z: -(CANAL - 0.6) }
+export const SPOTS = [
+  { id: 'bench', name: 'Our bench', meaning: 'Sit under the stars', view: { x: BENCH.x, z: -1.4, yaw: 0, pitch: -0.28 } },
+  { id: 'swans', name: 'Swan water', meaning: 'Two swans, always together', view: { x: 0, z: -105.6, yaw: 0, pitch: -0.1 } },
+]
+
+/** keeps a visitor inside the canals, and outside the signpost, the bench and the windmills */
 export function clampWalk(x, z) {
   const push = (cx, cz, r, inside) => {
     const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz)
@@ -89,6 +97,7 @@ export function clampWalk(x, z) {
   }
   push(0, 0, WORLD_R, true)
   push(0, 0, 0.8)
+  push(BENCH.x, BENCH.z, 0.95)
   for (const f of FIELDS) push(f.mill.x, f.mill.z, 4.6)
   return [x, z]
 }

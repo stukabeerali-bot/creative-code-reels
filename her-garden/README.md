@@ -13,6 +13,10 @@ A 3D Dutch flower farm you can walk around, made with React, Three.js (React Thr
 Original project by **[@arpita_techai](https://instagram.com/arpita_techai)**.
 
 ## The love touches
+- **Opening page:** "For meri jaaann · tap to enter", then the glide into the garden.
+- **Our bench:** behind the signpost. Tap it after dark to sit and watch the stars.
+- **Bouquet:** tap a flower in each of the six gardens and add it. The finished bouquet comes with a note.
+- **Swan water:** two swans, floating lanterns and reflections on the north canal (Gardens menu).
 - **12 floating hearts**, one in each garden and windmill field, each holding a reason.
 - **Shooting stars** after dark: tap one to read a wish.
 - **I LOVE YOU** in red roses, visible only from the aerial map.
@@ -49,7 +53,7 @@ The page picks a quality level for the device. Add `?q=low` (or `&q=low`) if it 
 ## Make it yours ✏️
 | What to change | Where |
 |---|---|
-| The words the fireflies write | `MESSAGE` in `src/config.js` |
+| The words the fireflies write, and the opening page | `MESSAGE` in `src/config.js` |
 | Garden names, colours, flower facts | `GARDENS` in `src/world/layout.js` |
 | Day, sunset and night | `src/night/tod.js` |
 | The reel camera | `KEYS` in `src/reel/path.js` |

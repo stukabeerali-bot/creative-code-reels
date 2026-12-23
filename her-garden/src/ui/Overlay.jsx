@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useGarden, input, TIMES } from '../store'
-import { GARDENS, BLOOMS, FIELDS } from '../world/layout'
+import { GARDENS, BLOOMS, FIELDS, SPOTS } from '../world/layout'
 import { setAmbience, setVolume } from '../audio/ambience'
 import { COARSE } from '../config'
 import Joystick from './Joystick'
 import { ReasonsPanel, NoteCard, Letter } from '../love/LoveUI'
 import SongPlayer from '../love/SongPlayer'
+import Bouquet from '../love/Bouquet'
+import Welcome from './Welcome'
 
 const svg = (d) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
 const Icon = {
@@ -30,7 +32,7 @@ const hold = (key, value) => ({
 })
 
 export default function Overlay() {
-  const { time, mode, place, banner, card, menu, soundPanel, sound, volume, ready, set, travel, toggleAerial, reasons, found, love, letter, song } = useGarden()
+  const { time, mode, place, banner, card, menu, soundPanel, sound, volume, ready, set, travel, toggleAerial, reasons, found, love, letter, song, entered, seated, moving, bouquet, addBloom } = useGarden()
   const [hint, setHint] = useState(true)
   const aerial = mode === 'aerial'
 
@@ -40,24 +42,25 @@ export default function Overlay() {
     return () => clearTimeout(t)
   }, [banner, set])
   useEffect(() => {
-    if (!ready) return
-    const t = setTimeout(() => setHint(false), 11000)
+    if (!ready || !entered) return
+    const t = setTimeout(() => setHint(false), 14000)
     return () => clearTimeout(t)
-  }, [ready])
+  }, [ready, entered])
 
   // once the garden has arrived on screen, say what is hidden in it
   useEffect(() => {
-    if (!ready || found.length) return
-    const t = setTimeout(() => useGarden.getState().announce('12 reasons are hidden here', 'Tap the floating hearts to read them'), 5500)
+    if (!ready || !entered || found.length) return
+    const t = setTimeout(() => useGarden.getState().announce('12 reasons are hidden here', 'Tap the floating hearts to read them'), 6500)
     return () => clearTimeout(t)
-  }, [ready])
+  }, [ready, entered])
 
   const toggleSound = () => { setAmbience(!sound); set({ sound: !sound }) }
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
   const garden = card?.kind === 'flower' ? BLOOMS[card.garden] : null
 
   return (
-    <div className={`ui ${card ? 'has-card' : ''} ${menu ? 'has-menu' : ''} ${reasons ? 'has-reasons' : ''} ${song ? 'has-song' : ''}`}>
+    <div className={`ui ${card ? 'has-card' : ''} ${menu ? 'has-menu' : ''} ${reasons ? 'has-reasons' : ''} ${song ? 'has-song' : ''} ${entered ? '' : 'waiting'} ${seated ? 'seated' : ''} ${moving ? 'moving' : ''}`}>
+      <Welcome />
       <div className={`loader ${ready ? 'done' : ''}`} role="status"><span>Planting the tulips…</span></div>
 
       <header className="topbar">
@@ -87,7 +90,7 @@ export default function Overlay() {
         {banner && <><strong>{banner.title}</strong><em>{banner.subtitle}</em></>}
       </div>
 
-      {hint && ready && !card && !menu && !banner && !soundPanel && (
+      {hint && ready && entered && !seated && !card && !menu && !banner && !soundPanel && (
         <p className="hint">{aerial ? 'Drag to pan · pinch or scroll to zoom · tap a garden' : COARSE ? 'Joystick to walk · swipe to look · tap flowers and rabbits' : 'WASD to walk · drag to look · scroll to stroll · click flowers and rabbits'}</p>
       )}
 
@@ -96,12 +99,17 @@ export default function Overlay() {
       {card && (
         <div className="card" role="dialog" aria-label={garden ? garden.name : card.title}>
           <button className="close" onClick={() => set({ card: null })} aria-label="Close">×</button>
-          {card.kind === 'note' ? <NoteCard index={card.index} /> : card.kind === 'wish' ? <><strong>{card.title}</strong><p className="reason">{card.text}</p></> : garden ? (
+          {card.kind === 'note' ? <NoteCard index={card.index} /> : card.kind === 'bench' ? <><strong>Our bench</strong><p className="reason">Come and sit here after dark, and look at the stars.</p><button className="pill" onClick={() => set({ time: 'night', seated: true, card: null })}>Make it night and sit</button></> : card.kind === 'wish' ? <><strong>{card.title}</strong><p className="reason">{card.text}</p></> : garden ? (
             <>
               <strong>{garden.name.replace(' Garden', '')}</strong>
               <em>{garden.latin} · {garden.meaning}</em>
               <p>{garden.facts[card.fact]}</p>
-              <button className="pill" onClick={() => set({ card: { ...card, fact: (card.fact + 1) % garden.facts.length } })}>Tell me more</button>
+              <div className="actions">
+                {card.garden < GARDENS.length && (bouquet.includes(card.garden)
+                  ? <button className="pill picked" onClick={() => set({ bouquetOpen: true, card: null })}>✓ In your bouquet</button>
+                  : <button className="pill pick" onClick={() => addBloom(card.garden)}>Add to my bouquet</button>)}
+                <button className="pill" onClick={() => set({ card: { ...card, fact: (card.fact + 1) % garden.facts.length } })}>Tell me more</button>
+              </div>
             </>
           ) : (
             <><strong>{card.title}</strong><p>{card.title} {card.text}</p></>
@@ -122,6 +130,10 @@ export default function Overlay() {
               <button key={f.id} role="menuitem" className={place === f.id ? 'here' : ''} onClick={() => travel(f.id)} aria-label={f.name} title={f.name}>{f.short}</button>
             ))}
           </div>
+          <div className="mills" role="group" aria-label="Special places">
+            {SPOTS.map((p) => <button key={p.id} role="menuitem" onClick={() => travel(p.id)}>{p.name}</button>)}
+            <button role="menuitem" onClick={() => set({ bouquetOpen: true, menu: false })}>My bouquet {bouquet.length}/6</button>
+          </div>
           <a href="?reel">Watch the 20 second reel</a>
         </div>
       )}
@@ -131,8 +143,15 @@ export default function Overlay() {
         <button className="pill maplove" onClick={() => set({ love: !love })}>{love ? 'Show the gardens' : 'Read the roses ♥'}</button>
       )}
       <Letter />
+      <Bouquet />
+      {seated && !card && (
+        <div className="sitting">
+          <p>Just us and the stars ♥</p>
+          <button className="pill" onClick={() => set({ seated: false })}>Stand up</button>
+        </div>
+      )}
 
-      {COARSE && !aerial && !letter && <Joystick />}
+      {COARSE && !aerial && !letter && !seated && <Joystick />}
       {aerial && (
         <div className="mapkeys" role="group" aria-label="Map controls">
           <button className="pill icon" {...hold('turn', -1)} aria-label="Rotate left">⟲</button>
@@ -145,6 +164,7 @@ export default function Overlay() {
       <div className="dock">
         <button className="pill" onClick={() => set({ menu: !menu, soundPanel: false, card: null, reasons: false })} aria-expanded={menu}>Gardens</button>
         <button className="pill hearts" onClick={() => set({ reasons: !reasons, menu: false, soundPanel: false, card: null })} aria-expanded={reasons} aria-label={`Reasons I love you, ${found.length} of 12 found`}>♥ {found.length}/12</button>
+        {bouquet.length > 0 && <button className="pill posy" onClick={() => set({ bouquetOpen: true, menu: false, soundPanel: false, card: null, reasons: false })} aria-label={`My bouquet, ${bouquet.length} of 6`} title="My bouquet">💐 {bouquet.length}/6</button>}
         <button className="pill song-toggle" onClick={() => set({ song: !song })} aria-pressed={song} aria-label="Our song" title="Our song">♫<span className="long"> Our song</span></button>
         {aerial
           ? <button className="pill" onClick={toggleAerial}><span className="long">Back to walking</span><span className="short">Walk</span></button>

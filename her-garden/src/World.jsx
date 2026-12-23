@@ -21,7 +21,9 @@ import Grass from './world/Grass'
 import Flowers from './world/Flowers'
 import Countryside from './world/Countryside'
 import Signpost from './world/Signpost'
-import { Pollen, DriftingPetals } from './world/Atmosphere'
+import { Pollen, DriftingPetals, GardenPetals } from './world/Atmosphere'
+import WaterLife from './world/WaterLife'
+import Bench from './love/Bench'
 import Rabbits from './creatures/Rabbits'
 import Butterflies from './creatures/Butterflies'
 import Bursts from './effects/Bursts'
@@ -74,7 +76,7 @@ function Ready() {
 /** pollen and falling petals belong to the walking view, not the aerial map */
 function Airborne() {
   const map = useGarden((s) => s.mode === 'aerial')
-  return <group visible={!map}><Pollen count={900} /><DriftingPetals count={120} /></group>
+  return <group visible={!map}><Pollen count={900} /><DriftingPetals count={220} /><GardenPetals count={260} /></group>
 }
 
 export default function World() {
@@ -87,11 +89,12 @@ export default function World() {
       <Clouds />
       <Ground size={q.ground} />
       <Water />
+      <WaterLife />
       <Grass count={q.grass} />
       <Flowers step={q.step} msaa={q.msaa > 0} />
       <Countryside />
       <Signpost />
-      {!REEL && <><Hearts /><LoveRoses msaa={q.msaa > 0} /><ShootingStars /><Lanterns /></>}
+      {!REEL && <><Bench /><Hearts /><LoveRoses msaa={q.msaa > 0} /><ShootingStars /><Lanterns /></>}
       <Rabbits count={q.rabbits} />
       <Butterflies count={q.butterflies} />
       <Airborne />
