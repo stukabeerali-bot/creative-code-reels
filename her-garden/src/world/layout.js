@@ -26,6 +26,9 @@ export const BLOOMS = [...GARDENS,
   bloom('Orange Tulip', 18, '#f46036', 'Warmth and energy'), bloom('Red Tulip', 20, '#d7263d', 'A declaration of love'),
   bloom('Pink Tulip', 10, '#f08db4', 'Affection and good wishes'), bloom('White Tulip', 8, '#f4f1e8', 'Peace and forgiveness')]
 
+/** the different flowers a bouquet can be made of */
+export const KINDS = BLOOMS.slice(0, 10)
+
 export const PLAZA_R = 6.5
 export const U0 = 11, U1 = 50          // where a garden starts and ends, measured out from the signpost
 export const PATH_HALF = 1.15

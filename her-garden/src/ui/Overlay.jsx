@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGarden, input, TIMES } from '../store'
-import { GARDENS, BLOOMS, FIELDS, SPOTS } from '../world/layout'
+import { GARDENS, BLOOMS, FIELDS, SPOTS, KINDS } from '../world/layout'
+import { MAX_STEMS } from '../love/posy'
 import { setAmbience, setVolume } from '../audio/ambience'
 import { COARSE } from '../config'
 import Joystick from './Joystick'
@@ -57,6 +58,9 @@ export default function Overlay() {
   const toggleSound = () => { setAmbience(!sound); set({ sound: !sound }) }
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
   const garden = card?.kind === 'flower' ? BLOOMS[card.garden] : null
+  const kind = garden ? KINDS.findIndex((k) => k.cell === garden.cell) : -1
+  const inside = bouquet.filter((k) => k === kind).length
+  const openBouquet = () => set({ bouquetOpen: true, menu: false, soundPanel: false, card: null, reasons: false })
 
   return (
     <div className={`ui ${card ? 'has-card' : ''} ${menu ? 'has-menu' : ''} ${reasons ? 'has-reasons' : ''} ${song ? 'has-song' : ''} ${entered ? '' : 'waiting'} ${seated ? 'seated' : ''} ${moving ? 'moving' : ''}`}>
@@ -105,9 +109,10 @@ export default function Overlay() {
               <em>{garden.latin} · {garden.meaning}</em>
               <p>{garden.facts[card.fact]}</p>
               <div className="actions">
-                {card.garden < GARDENS.length && (bouquet.includes(card.garden)
-                  ? <button className="pill picked" onClick={() => set({ bouquetOpen: true, card: null })}>✓ In your bouquet</button>
-                  : <button className="pill pick" onClick={() => addBloom(card.garden)}>Add to my bouquet</button>)}
+                <button className="pill pick" onClick={() => addBloom(kind)} disabled={bouquet.length >= MAX_STEMS}>
+                  {bouquet.length >= MAX_STEMS ? 'Bouquet is full' : inside ? `Add another (${inside} in)` : 'Add to my bouquet'}
+                </button>
+                {bouquet.length > 0 && <button className="pill picked" onClick={openBouquet}>See bouquet</button>}
                 <button className="pill" onClick={() => set({ card: { ...card, fact: (card.fact + 1) % garden.facts.length } })}>Tell me more</button>
               </div>
             </>
@@ -132,7 +137,7 @@ export default function Overlay() {
           </div>
           <div className="mills" role="group" aria-label="Special places">
             {SPOTS.map((p) => <button key={p.id} role="menuitem" onClick={() => travel(p.id)}>{p.name}</button>)}
-            <button role="menuitem" onClick={() => set({ bouquetOpen: true, menu: false })}>My bouquet {bouquet.length}/6</button>
+            <button role="menuitem" onClick={openBouquet}>Make a bouquet</button>
           </div>
           <a href="?reel">Watch the 20 second reel</a>
         </div>
@@ -164,7 +169,7 @@ export default function Overlay() {
       <div className="dock">
         <button className="pill" onClick={() => set({ menu: !menu, soundPanel: false, card: null, reasons: false })} aria-expanded={menu}>Gardens</button>
         <button className="pill hearts" onClick={() => set({ reasons: !reasons, menu: false, soundPanel: false, card: null })} aria-expanded={reasons} aria-label={`Reasons I love you, ${found.length} of 12 found`}>♥ {found.length}/12</button>
-        {bouquet.length > 0 && <button className="pill posy" onClick={() => set({ bouquetOpen: true, menu: false, soundPanel: false, card: null, reasons: false })} aria-label={`My bouquet, ${bouquet.length} of 6`} title="My bouquet">💐 {bouquet.length}/6</button>}
+        <button className="pill posy" onClick={openBouquet} aria-label={`My bouquet, ${bouquet.length} flowers`} title="My bouquet">💐{bouquet.length > 0 && ` ${bouquet.length}`}</button>
         <button className="pill song-toggle" onClick={() => set({ song: !song })} aria-pressed={song} aria-label="Our song" title="Our song">♫<span className="long"> Our song</span></button>
         {aerial
           ? <button className="pill" onClick={toggleAerial}><span className="long">Back to walking</span><span className="short">Walk</span></button>

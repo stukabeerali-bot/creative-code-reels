@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import * as posy from './love/posy'
 
 export const TIMES = ['day', 'sunset', 'night']
 const start = new URLSearchParams(window.location.search).get('time')
@@ -11,7 +12,11 @@ function loadFound() {
 
 const BKEY = 'garden-bouquet'
 function loadBouquet() {
-  try { return [...new Set(JSON.parse(localStorage.getItem(BKEY) || '[]').filter((i) => Number.isInteger(i) && i >= 0 && i < 6))] } catch { return [] }
+  try { return posy.clean(JSON.parse(localStorage.getItem(BKEY) || '[]')) } catch { return [] }
+}
+function keep(bouquet) {
+  try { localStorage.setItem(BKEY, JSON.stringify(bouquet)) } catch { /* private browsing */ }
+  return { bouquet }
 }
 const query = new URLSearchParams(window.location.search)
 
@@ -36,14 +41,12 @@ export const useGarden = create((set, get) => ({
   entered: (query.has('nointro') || query.has('reel')) && !query.has('welcome'),   // past the opening page
   seated: false,         // sitting on the bench
   moving: false,         // walking or looking around: the buttons fade out of the way
-  bouquet: loadBouquet(),// gardens a flower has been picked from
+  bouquet: loadBouquet(),// the stems she has chosen, one flower kind each
   bouquetOpen: false,
-  addBloom: (g) => {
-    if (g > 5 || get().bouquet.includes(g)) return
-    const bouquet = [...get().bouquet, g]
-    try { localStorage.setItem(BKEY, JSON.stringify(bouquet)) } catch { /* private browsing */ }
-    set({ bouquet, ...(bouquet.length === 6 ? { bouquetOpen: true, card: null } : {}) })
-  },
+  addBloom: (k) => set(keep(posy.add(get().bouquet, k))),
+  removeBloom: (k) => set(keep(posy.remove(get().bouquet, k))),
+  fillBouquet: () => set(keep(posy.fill(get().bouquet))),
+  clearBouquet: () => set(keep([])),
   openNote: (i) => {
     const found = get().found.includes(i) ? get().found : [...get().found, i]
     try { localStorage.setItem(KEY, JSON.stringify(found)) } catch { /* private browsing */ }

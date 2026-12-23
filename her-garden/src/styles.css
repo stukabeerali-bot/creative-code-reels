@@ -162,23 +162,48 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 .ui.seated .topbar:hover, .ui.seated .topbar:focus-within { opacity: 1; }
 
 /* the bouquet */
-.card .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.card .actions { display: flex; flex-wrap: wrap; column-gap: 8px; }
 .card .actions .pick { background: #a80f33; border-color: #a80f33; }
 .card .actions .picked { background: #7a5a4a; border-color: #7a5a4a; }
-.bouquet article { text-align: center; }
-.bouquet canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: min(52vh, 520px); max-height: min(52dvh, 520px); margin: 0 auto 6px; touch-action: pan-y; }
-.bouquet .tag { font: 600 italic 21px/1.45 var(--serif); }
-.missing { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.missing button { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px; border: 1px solid #c9ad87; border-radius: 999px; background: none; color: #33241d; }
-.missing i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #7a5a4a; }
-@media (max-height: 500px) { .bouquet canvas { max-height: 56vh; max-height: 56dvh; } .sitting { flex-direction: row; } .sitting p { font-size: 19px; } }
+.card .actions .pill { margin-top: 12px; }
+.bouquet article { text-align: center; padding-left: 16px; padding-right: 16px; }
+.bouquet canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: min(34vh, 440px); max-height: min(34dvh, 440px); margin: 0 auto 4px; touch-action: pan-y; }
+.bouquet .count { margin: 0 0 8px; font: 600 13px var(--sans); color: #6d5a49; }
+.picker { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.picker .stem { position: relative; }
+.picker .add { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; width: 100%; height: 100%; padding: 4px 2px 5px; border: 1px solid #e0cbab; border-radius: 12px; background: #fffaf0; color: #33241d; font-size: 10.5px; line-height: 1.15; }
+.picker .add:disabled { opacity: 0.5; cursor: default; }
+.picker .stem.in .add { border-color: #a80f33; background: #fdeeee; }
+.picker i { width: 100%; max-width: 54px; aspect-ratio: 1; background: url('/dutch/atlas.webp') no-repeat; background-size: 400% 600%; }
+.picker b { position: absolute; left: -3px; top: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #a80f33; color: #fff; font: 700 11px/20px var(--sans); }
+.picker .less { position: absolute; right: -4px; top: -7px; width: 28px; height: 28px; padding: 0; border: 1px solid #c9ad87; border-radius: 50%; background: #fff; color: #33241d; font-size: 18px; }
+.bouquet .tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 0; }
+.bouquet .tools button { min-height: 38px; padding: 0 14px; border: 1px solid #c9ad87; border-radius: 999px; background: none; color: #33241d; }
+.bouquet .tools button:disabled { opacity: 0.4; cursor: default; }
+.bouquet .tools .done { background: #8e0e2a; border-color: #8e0e2a; color: #fff; }
+.bouquet .tag { margin: 10px 0 0; font: 600 italic 19px/1.4 var(--serif); }
+@media (max-height: 500px) { .sitting { flex-direction: row; } .sitting p { font-size: 19px; } }
 
 .banner:empty { visibility: hidden; }
-/* a phone held sideways shows the bouquet beside its note, so nothing is cut off */
+/* a phone held sideways shows the bouquet beside the flowers to choose from */
 @media (max-height: 500px) {
-  .bouquet article { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; align-content: center; align-items: center; width: min(680px, 100%); padding: 18px 20px; }
-  .bouquet article h2 { grid-column: 2; }
-  .bouquet article p, .bouquet article .missing, .bouquet article > .pill { grid-column: 2; justify-self: center; }
-  .bouquet canvas { grid-column: 1; grid-row: 1 / span 4; max-height: calc(100vh - 70px); max-height: calc(100dvh - 70px); max-width: 38vw; margin: 0; }
-  .bouquet article .close { position: absolute; top: 6px; right: 6px; margin: 0; float: none; }
+  .bouquet article { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 14px; align-content: center; width: min(760px, 100%); padding: 10px 16px 12px; }
+  .bouquet article h2 { grid-column: 2; grid-row: 1; font-size: 30px; margin: 0; }
+  .bouquet canvas { grid-column: 1; grid-row: 1 / span 2; align-self: center; max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); max-width: 30vw; margin: 0; }
+  .bouquet .florist { grid-column: 2; grid-row: 2; }
+  .bouquet .count { margin-bottom: 6px; }
+  .picker i { max-width: 36px; }
+  .picker .add { font-size: 10px; padding: 2px; }
+  .bouquet .tools { margin-top: 7px; }
+  .bouquet .tools button { min-height: 32px; }
+  .bouquet .tag { margin-top: 6px; font-size: 15px; }
+  .bouquet article .close { position: absolute; top: 4px; right: 4px; margin: 0; float: none; }
+}
+/* shorter phones held upright: a slightly smaller picture, so the whole page fits */
+@media (max-height: 700px) and (min-height: 501px) {
+  .bouquet article { padding-top: 16px; padding-bottom: 16px; }
+  .bouquet article h2 { font-size: 34px; margin-bottom: 2px; }
+  .bouquet canvas { max-height: 27vh; max-height: 27dvh; }
+  .picker i { max-width: 46px; }
+  .bouquet .tag { font-size: 17px; margin-top: 8px; }
 }

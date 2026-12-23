@@ -39,7 +39,6 @@ export function ReelCamera() {
 }
 
 const TITLE = ['POV', 'she loves flowers…', 'so I coded her a garden', 'that never wilts']
-const CREDIT = '@arpita_techai'
 const titleAlpha = (t) => sm(0.05, 0.6, t) * (1 - sm(4.6, 5.6, t))
 
 function updateOverlay(t) {
@@ -66,9 +65,6 @@ function record(onDone) {
     g.globalAlpha = titleAlpha(reel.t)
     ;[['600 16px Manrope', 130], ['600 48px "Cormorant Garamond"', 190], ['italic 500 30px "Cormorant Garamond"', 232], ['italic 500 30px "Cormorant Garamond"', 266]]
       .forEach(([font, y], i) => { g.font = font.replace(/(\d+)px/, (_, n) => `${n * u}px`); g.fillText(TITLE[i], out.width / 2, y * u) })
-    g.globalAlpha = 0.65
-    g.font = `600 ${17 * u}px Manrope`
-    g.fillText(CREDIT, out.width / 2, out.height - 30 * u)
     g.globalAlpha = 1
     raf = requestAnimationFrame(draw)
   }
@@ -99,7 +95,6 @@ export function ReelOverlay() {
           <div style={{ font: '600 clamp(30px, 7vw, 50px)/1.05 "Cormorant Garamond"' }}>{TITLE[1]}</div>
           <div style={{ font: 'italic 500 clamp(21px, 4.5vw, 31px)/1.2 "Cormorant Garamond"', marginTop: 10 }}>{TITLE[2]}<br />{TITLE[3]}</div>
         </div>
-        <div style={{ position: 'absolute', bottom: CODE ? 22 : 76, left: 0, right: 0, font: '600 16px Manrope', letterSpacing: 1.5, color: 'rgba(255,255,255,.65)', textShadow: '0 1px 6px rgba(0,0,0,.45)' }}>{CREDIT}</div>
       </div>
       {!params.has('render') && !CODE && (
         <div className="reel-bar">

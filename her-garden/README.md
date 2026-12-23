@@ -15,7 +15,7 @@ Original project by **[@arpita_techai](https://instagram.com/arpita_techai)**.
 ## The love touches
 - **Opening page:** "For meri jaaann · tap to enter", then the glide into the garden.
 - **Our bench:** behind the signpost. Tap it after dark to sit and watch the stars.
-- **Bouquet:** tap a flower in each of the six gardens and add it. The finished bouquet comes with a note.
+- **Bouquet:** she chooses any flowers, as many of each as she likes (the 💐 button, or tap a flower in a garden).
 - **Swan water:** two swans, floating lanterns and reflections on the north canal (Gardens menu).
 - **12 floating hearts**, one in each garden and windmill field, each holding a reason.
 - **Shooting stars** after dark: tap one to read a wish.
