@@ -52,6 +52,9 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .gardens button:hover, .gardens a:hover, .gardens button.here { background: rgba(255, 255, 255, 0.18); }
 .gardens i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #fff; flex: none; }
 .gardens a { grid-column: 1 / -1; justify-content: center; color: #ffe08a; }
+.mills { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; font: 600 13px var(--sans); }
+.mills span { margin-right: 6px; }
+.gardens .mills button { justify-content: center; min-width: 38px; padding: 0 6px; border: 1px solid var(--line); }
 
 .card { position: absolute; right: var(--side); bottom: calc(var(--bottom) + 56px); width: min(320px, calc(100% - 24px)); pointer-events: auto; padding: 16px 18px; border-radius: 18px; background: rgba(255, 250, 240, 0.95); color: #2b2118; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28); }
 .card strong { display: block; font: 600 italic 27px/1.1 var(--serif); padding-right: 30px; }
@@ -92,4 +95,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   .gardens { max-height: calc(100% - 130px); }
   .gardens button, .gardens a { min-height: 36px; }
   .hint { display: none; }
+}
+@media (max-width: 700px) {
+  .mills span { width: 100%; margin: 4px 0 0; text-align: center; }
 }

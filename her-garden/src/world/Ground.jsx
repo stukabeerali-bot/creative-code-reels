@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { rng } from './terrain'
-import { GARDENS, PLAZA_R, U0, U1, PATH_HALF, halfWidth, rowOffsets, toWorld, FIELD_ROWS, BLOOMS, MILL } from './layout'
+import { GARDENS, PLAZA_R, U0, U1, PATH_HALF, halfWidth, rowOffsets, toWorld, FIELD_ROWS, BLOOMS, FIELDS, FIELD_U0, FIELD_U1, MILL_U, RING_R, OPEN_GAPS, DISTANT_FIELDS, dirOf } from './layout'
 
 const EXTENT = 58 // the detailed ground covers [-EXTENT, EXTENT] metres
 
@@ -62,7 +62,10 @@ function estateTexture(size) {
     line(mid, PATH_HALF * 2, '#8f7a58')
     line(mid, PATH_HALF * 2 - 0.3, '#cdb891')
   }
-  line([[0, -9.4], [0, -55]], 1.3, '#cdb891')            // the way to the windmill
+  // the road round the windmill fields, and the paths that lead out to it
+  const ring = Array.from({ length: 181 }, (_, i) => dirOf(i * 2).map((n) => n * RING_R))
+  line(ring, 1.6, '#cdb891')
+  for (const angle of OPEN_GAPS) line([9.4, RING_R].map((r) => dirOf(angle).map((n) => n * r)), 1.3, '#cdb891')
   // ring path and plaza
   const disc = (r, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(...P(0, 0), r * k, 0, Math.PI * 2); g.fill() }
   disc(9.6, '#8f7a58'); disc(9.4, '#cdb891'); disc(8.1, '#6c9a3c')
@@ -76,59 +79,57 @@ function estateTexture(size) {
   }
   for (const garden of GARDENS) line([[0, 0], [1, 2]].map(([i]) => toWorld(garden, i ? 11 : PLAZA_R - 0.2, 0)), PATH_HALF * 1.7, '#cdb891')
   speckle(g, R, size, size * 6, ['rgba(0,0,0,.14)', 'rgba(255,240,210,.14)'], 0.5, size / 1400)
+  // fade the edge of this square away into the countryside lawn
+  g.globalCompositeOperation = 'destination-in'
+  const fade = g.createRadialGradient(...P(0, 0), 55.6 * k, ...P(0, 0), EXTENT * k)
+  fade.addColorStop(0, '#000'); fade.addColorStop(1, 'rgba(0,0,0,0)')
+  g.fillStyle = fade
+  g.fillRect(0, 0, size, size)
   return texture(c)
 }
 
-/** the countryside beyond: meadows, tulip fields in long stripes and two canals */
+/** the countryside beyond: meadows, and tulip fields in long stripes past the canals */
 function countryTexture(size = 2048, half = 420) {
   const c = document.createElement('canvas')
   c.width = c.height = size
   const g = c.getContext('2d'), R = rng(17), k = size / (half * 2)
   g.fillStyle = '#6a9a3e'
   g.fillRect(0, 0, size, size)
-  speckle(g, R, size, 12000, ['#5f8d37', '#74a645', '#598433', '#80ab4a'], 1, 5)
+  speckle(g, R, size, 60000, ['#5f8d37', '#74a645', '#649339', '#72a042'], 0.5, 1.1)
   const colours = ['#d7263d', '#f49ac1', '#f7f3e8', '#ffcc29', '#8e44ad', '#f46036', '#e0487e']
-  const W = 66
-  for (let x = -half; x < half; x += W) for (let z = -half; z < half; z += W) {
-    if (R() < 0.3) continue
+  for (const field of DISTANT_FIELDS) {
     g.save()
-    g.translate((x + W / 2 + half) * k, (z + W / 2 + half) * k)
-    g.rotate(Math.floor(R() * 4) * (Math.PI / 4))
-    const s = W * k * 0.78
+    g.translate((field.x + half) * k, (field.z + half) * k)
+    if (field.turned) g.rotate(Math.PI / 2)
+    const s = field.size * k
     g.fillStyle = '#4a3424'
     g.fillRect(-s / 2, -s / 2, s, s)
-    const base = Math.floor(R() * colours.length)
     for (let i = 0, y = -s / 2 + 2; y < s / 2 - 3; y += 7, i++) {
-      g.fillStyle = colours[(base + Math.floor(i / 3)) % colours.length]
+      g.fillStyle = colours[(field.base + Math.floor(i / 3)) % colours.length]
       g.fillRect(-s / 2 + 2, y, s - 4, 4.6)
     }
     g.restore()
   }
-  g.fillStyle = '#4f86a8'
-  for (const x of [-92, 118]) { g.fillRect((x + half) * k, 0, 7 * k, size) }
-  g.fillRect(0, (104 + half) * k, size, 7 * k)
   return texture(c)
 }
 
-/** the windmill fields: a soil row in each flower's colour, and a path up to the windmill */
-const FIELD_BOX = { w: 40, z0: -52, z1: -104 }
+/** one windmill field: a soil row in each flower's colour, and a path up to the windmill */
+const BOX = { w: 39, u0: FIELD_U0 - 1, u1: FIELD_U1 + 2 }
 function fieldTexture() {
-  const k = 24, { w, z0, z1 } = FIELD_BOX
+  const k = 20, { w, u0, u1 } = BOX
   const c = document.createElement('canvas')
-  c.width = w * k; c.height = (z0 - z1) * k
+  c.width = w * k; c.height = (u1 - u0) * k
   const g = c.getContext('2d'), R = rng(8)
-  const rect = (x, z, wide, deep, fill) => { g.fillStyle = fill; g.fillRect((x - wide / 2 + w / 2) * k, (z - z1 - deep / 2) * k, wide * k, deep * k) }
-  g.fillStyle = '#6a9a3e'
-  g.fillRect(0, 0, c.width, c.height)
+  const rect = (v, a, b, wide, fill) => { g.fillStyle = fill; g.fillRect((v - wide / 2 + w / 2) * k, (u1 - b) * k, wide * k, (b - a) * k) }
   for (const row of FIELD_ROWS) {
-    rect(row.x, -76.5, 1.15, 42, '#35251a')
+    rect(row.v, FIELD_U0 + 0.4, FIELD_U1 + 0.4, 1.17, '#35251a')
     g.globalAlpha = 0.45
-    rect(row.x, -76.5, 0.55, 41, BLOOMS[row.bloom].color)
+    rect(row.v, FIELD_U0 + 0.8, FIELD_U1, 0.55, BLOOMS[row.bloom].color)
     g.globalAlpha = 1
   }
-  rect(0, -67, 2.6, 30, '#cdb891')
+  rect(0, u0, MILL_U, 2.8, '#cdb891')
   g.fillStyle = '#cdb891'
-  g.beginPath(); g.arc((w / 2) * k, (MILL.z - z1) * k, 5.4 * k, 0, Math.PI * 2); g.fill()
+  g.beginPath(); g.arc((w / 2) * k, (u1 - MILL_U) * k, 5.4 * k, 0, Math.PI * 2); g.fill()
   speckle(g, R, c.height, 9000, ['rgba(0,0,0,.14)', 'rgba(255,240,210,.14)'], 0.5, 1.5)
   return texture(c)
 }
@@ -143,13 +144,17 @@ export function Ground({ size }) {
         <planeGeometry args={[840, 840]} />
         <meshLambertMaterial map={country} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, (FIELD_BOX.z0 + FIELD_BOX.z1) / 2]}>
-        <planeGeometry args={[FIELD_BOX.w, FIELD_BOX.z0 - FIELD_BOX.z1]} />
-        <meshLambertMaterial map={field} polygonOffset polygonOffsetFactor={-2} />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2}>
+      {FIELDS.map((f) => (
+        <group key={f.id} rotation-y={(-f.angle * Math.PI) / 180}>
+          <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, -(BOX.u0 + BOX.u1) / 2]}>
+            <planeGeometry args={[BOX.w, BOX.u1 - BOX.u0]} />
+            <meshLambertMaterial map={field} alphaTest={0.5} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
+        </group>
+      ))}
+      <mesh rotation-x={-Math.PI / 2} renderOrder={-2}>
         <planeGeometry args={[EXTENT * 2, EXTENT * 2]} />
-        <meshLambertMaterial map={estate} />
+        <meshLambertMaterial map={estate} transparent />
       </mesh>
     </group>
   )

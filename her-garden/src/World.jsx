@@ -12,6 +12,7 @@ import FireflyWords from './night/FireflyWords'
 import Moonflowers from './night/Moonflowers'
 import { Sky, Clouds } from './world/Sky'
 import { Ground } from './world/Ground'
+import Water from './world/Water'
 import Grass from './world/Grass'
 import Flowers from './world/Flowers'
 import Countryside from './world/Countryside'
@@ -81,6 +82,7 @@ export default function World() {
       <Sky />
       <Clouds />
       <Ground size={q.ground} />
+      <Water />
       <Grass count={q.grass} />
       <Flowers step={q.step} msaa={q.msaa > 0} />
       <Countryside />

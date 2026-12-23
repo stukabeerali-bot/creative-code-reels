@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { rng } from './terrain'
 import { windUniforms, windGLSL } from '../shaders/wind'
 import { tod } from '../night/tod'
-import { bedAt, inField, PLAZA_R } from './layout'
+import { bedAt, OPEN_GAPS, PLAZA_R } from './layout'
 
 /** short, soft grass on the lawns only: never on soil, paths or paving */
 export default function Grass({ count }) {
@@ -15,11 +15,12 @@ export default function Grass({ count }) {
     const R = rng(31), off = new Float32Array(count * 4), shp = new Float32Array(count * 3)
     let n = 0
     for (let tries = 0; n < count && tries < count * 5; tries++) {
-      const r = PLAZA_R + 0.3 + Math.pow(R(), 1.25) * (54 - PLAZA_R), a = R() * Math.PI * 2
+      const r = PLAZA_R + 0.3 + Math.pow(R(), 1.25) * (53 - PLAZA_R), a = R() * Math.PI * 2
       const x = Math.cos(a) * r, z = Math.sin(a) * r
       if (r > 8.2 && r < 9.7) continue                       // ring path
       const bed = bedAt(x, z)
-      if (bed || inField(x, z) || (z < -9 && Math.abs(x) < 0.8)) continue
+      if (bed) continue
+      if (r > 9 && OPEN_GAPS.some((g) => Math.abs(((((Math.atan2(x, -z) * 180) / Math.PI - g + 540) % 360) - 180) * (Math.PI / 180) * r) < 0.8)) continue
       if (r < 13 && Math.abs(((Math.atan2(x, -z) * 180) / Math.PI + 360 + 30) % 60 - 30) * (Math.PI / 180) * r < 1.4) continue // entrance paths
       off.set([x, z, R() * Math.PI, R()], n * 4)
       shp.set([0.07 + R() * 0.13, 0.025 + R() * 0.02, R()], n * 3)

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { GARDENS, plantGardens, bedAt, gardenView, flowerGrid, toWorld, PATH_HALF, U0, U1, plantField, clampWalk, inField, FIELD_VIEW, MILL, BLOOMS, GARDENS as SIX } from '../src/world/layout.js'
+import { GARDENS, plantGardens, bedAt, gardenView, flowerGrid, toWorld, PATH_HALF, U0, U1, plantField, clampWalk, fieldAt, FIELDS, HOUSES, DISTANT_FIELDS, RING_R, WORLD_R, CANAL, CANAL_HALF, nearCanal, BLOOMS } from '../src/world/layout.js'
 import { reelPose, reelTime, DUR } from '../src/reel/path.js'
 
 const { flowers } = plantGardens(1)
@@ -58,16 +58,27 @@ test('the reel camera never passes through the signpost or a garden gate', () =>
   }
 })
 
-test('the windmill fields can be walked into, and their flowers stay outside the gardens', () => {
-  const field = plantField(1)
-  assert.ok(field.length > 4000)
-  for (const f of field) {
-    assert.ok(inField(f.x, f.z) && !bedAt(f.x, f.z))
-    assert.ok(f.g >= SIX.length && BLOOMS[f.g])
-    assert.deepEqual(clampWalk(f.x, f.z).map((n) => n.toFixed(2)), [f.x, f.z].map((n) => n.toFixed(2)))
+test('all six windmill fields are planted, apart from each other and from the gardens', () => {
+  assert.equal(FIELDS.length, 6)
+  for (const field of FIELDS) {
+    const planted = plantField(field, 1)
+    assert.ok(planted.length > 4000, field.name)
+    for (const f of planted) {
+      assert.equal(fieldAt(f.x, f.z), field)
+      assert.ok(!bedAt(f.x, f.z) && BLOOMS[f.g] && !nearCanal(f.x, f.z))
+      const [x, z] = clampWalk(f.x, f.z)
+      assert.ok(Math.hypot(x - f.x, z - f.z) < 1e-6, 'flower cannot be reached')
+    }
+    const { x, z } = field.view
+    assert.equal(fieldAt(x, z), field)
+    assert.deepEqual(clampWalk(x, z), [x, z])
+    const [mx, mz] = clampWalk(field.mill.x + 0.1, field.mill.z + 1)
+    assert.ok(Math.hypot(mx - field.mill.x, mz - field.mill.z) > 4.5, 'walked into a windmill')
   }
-  assert.deepEqual(clampWalk(FIELD_VIEW.x, FIELD_VIEW.z), [FIELD_VIEW.x, FIELD_VIEW.z])
-  for (let z = -9; z >= -79; z -= 0.5) assert.deepEqual(clampWalk(0, z), [0, z])   // the way there is open
-  const [x, z] = clampWalk(MILL.x + 0.1, MILL.z + 1)
-  assert.ok(Math.hypot(x - MILL.x, z - MILL.z) > 4.5, 'walked into the windmill')
+})
+
+test('houses and painted fields keep off the flowers and water, and nobody walks into a canal', () => {
+  for (const h of HOUSES) assert.ok(!fieldAt(h.x, h.z) && !bedAt(h.x, h.z) && !nearCanal(h.x, h.z, 6) && Math.hypot(h.x, h.z) > RING_R + 6)
+  for (const d of DISTANT_FIELDS) assert.ok(Math.max(Math.abs(d.x), Math.abs(d.z)) - d.size / 2 > CANAL + CANAL_HALF)
+  assert.ok(WORLD_R < CANAL - CANAL_HALF)
 })

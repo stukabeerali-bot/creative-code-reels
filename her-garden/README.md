@@ -4,7 +4,7 @@ A 3D Dutch flower farm you can walk around, made with React, Three.js (React Thr
 
 - **Six gardens:** Red Rose, Black Rose, Pink Rose, White Rose, White Tulip and Pink Tulip, each with only its own flower, in long curved rows.
 - A **wooden signpost** with six arrows. Click one to travel there, and return at any time.
-- **Windmill Flower Fields:** walk up to the windmill between rows of tulips in six colours (pick it in the Gardens menu, or tap the windmill).
+- **Six windmill flower fields** around the gardens, joined by a road, with tulips in six colours (pick N, NE, SE, S, SW or NW in the Gardens menu, or tap a windmill). Canals with moving water surround the estate.
 - Dutch countryside: windmills, farmhouses, fields, trees, sky and clouds.
 - **Day, sunset and night.** At night the flowers glow and the fireflies write a message.
 - Clickable flowers and rabbits, butterflies, nature sounds, an aerial map.

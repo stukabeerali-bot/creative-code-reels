@@ -19,56 +19,80 @@ export const GARDENS = [
     facts: ['White roses are a classic wedding flower.', 'White petals show up beautifully at dusk and in moonlight.', 'Some roses can live and bloom for many decades.'] },
 ]
 
-// The windmill flower fields: a seventh place to visit, north of the signpost. Stripes of tulips
-// in every colour run up to the windmill. Its blooms come after the six garden flowers.
-export const FIELD = { id: 'windmill', name: 'Windmill Flower Fields', meaning: 'Tulips in every colour', color: '#ffcc29' }
-export const MILL = { x: 0, z: -84 }
-export const FIELD_VIEW = { x: 0, z: -56.8, yaw: 0, pitch: 0.06 }
 const tulipFact = ['A tulip grows from a bulb planted in autumn for a spring bloom.', 'Dutch windmills pumped water off the land so that fields could be farmed.', 'Tulips close at night and open again in the warmth of day.']
 const bloom = (name, cell, color, meaning) => ({ name, kind: 'tulip', cell, color, latin: 'Tulipa', meaning, facts: tulipFact })
 export const BLOOMS = [...GARDENS,
   bloom('Yellow Tulip', 14, '#ffcc29', 'Sunshine and cheer'), bloom('Purple Tulip', 16, '#8e44ad', 'Royalty'),
   bloom('Orange Tulip', 18, '#f46036', 'Warmth and energy'), bloom('Red Tulip', 20, '#d7263d', 'A declaration of love'),
   bloom('Pink Tulip', 10, '#f08db4', 'Affection and good wishes'), bloom('White Tulip', 8, '#f4f1e8', 'Peace and forgiveness')]
-export const FIELD_ROWS = []   // { x, bloom } : rows run towards the windmill, two of each colour
-for (let i = 0; i < 14; i++) for (const side of [1, -1]) FIELD_ROWS.push({ x: side * (2.1 + i * 1.15), bloom: GARDENS.length + (Math.floor(i / 2) % 6) })
-export const FIELD_Z = [-56, -97]
-export const inField = (x, z) => Math.abs(x) <= 19 && z <= -52 && z >= -104
 
-export function plantField(step = 1) {
-  const R = rng(99), flowers = []
+export const PLAZA_R = 6.5
+export const U0 = 11, U1 = 50          // where a garden starts and ends, measured out from the signpost
+export const PATH_HALF = 1.15
+export const WORLD_R = 108             // how far a visitor can walk
+
+export const dirOf = (deg) => { const a = (deg * Math.PI) / 180; return [Math.sin(a), -Math.cos(a)] }
+// Six windmill flower fields ring the estate, one beyond each gap between the gardens, and a road
+// joins them. A field has its own frame: u = out from the signpost, v = across.
+export const RING_R = 54.2                              // the road that links the fields
+export const OPEN_GAPS = [0, 120, 240]                  // where a path leads from the signpost to that road
+export const FIELD_U0 = 56, FIELD_U1 = 101, FIELD_HALF = 18.5, MILL_U = 86
+export const CANAL = 114, CANAL_HALF = 4                // four straight canals around the estate
+export const FIELDS = [['North', 'N'], ['North East', 'NE'], ['South East', 'SE'], ['South', 'S'], ['South West', 'SW'], ['North West', 'NW']].map(([where, short], i) => {
+  const angle = i * 60, [dx, dz] = dirOf(angle)
+  return { id: `windmill-${short.toLowerCase()}`, name: `${where} Windmill Fields`, short, angle, dx, dz, meaning: 'Tulips in every colour',
+    mill: { x: dx * MILL_U, z: dz * MILL_U }, view: { x: dx * 57.5, z: dz * 57.5, yaw: (angle * Math.PI) / 180, pitch: 0.06 } }
+})
+export const fieldWorld = (f, u, v) => [f.dx * u - f.dz * v, f.dz * u + f.dx * v]
+export function fieldAt(x, z) {
+  return FIELDS.find((f) => {
+    const u = x * f.dx + z * f.dz, v = z * f.dx - x * f.dz
+    return u >= FIELD_U0 - 1 && u <= FIELD_U1 + 3 && Math.abs(v) <= FIELD_HALF + 0.5
+  }) || null
+}
+export const FIELD_ROWS = []   // { v, bloom } : rows run towards the windmill, two of each colour
+for (let i = 0; i < 14; i++) for (const side of [1, -1]) FIELD_ROWS.push({ v: side * (2.1 + i * 1.15), bloom: GARDENS.length + (Math.floor(i / 2) % 6) })
+
+export function plantField(f, step = 1) {
+  const R = rng(99 + f.angle), flowers = []
   for (const row of FIELD_ROWS) for (let line = -1; line <= 1; line += 2) {
-    for (let z = FIELD_Z[0] - R() * 0.3; z > FIELD_Z[1]; z -= 0.36 * step * (0.85 + R() * 0.3)) {
-      const x = row.x + line * 0.18 + (R() - 0.5) * 0.12
-      if (Math.hypot(x - MILL.x, z - MILL.z) < 5.6) continue
+    for (let u = FIELD_U0 + 0.8 + R() * 0.3; u < FIELD_U1; u += 0.36 * step * (0.85 + R() * 0.3)) {
+      const v = row.v + line * 0.18 + (R() - 0.5) * 0.12
+      if (Math.hypot(u - MILL_U, v) < 5.6) continue
+      const [x, z] = fieldWorld(f, u, v)
       flowers.push({ x, z, h: 0.52 * (0.82 + R() * 0.34), g: row.bloom, roll: (R() - 0.5) * 0.24, flip: R() < 0.5 ? -1 : 1, seed: R() })
     }
   }
   return flowers
 }
 
-/** keeps a visitor on the estate or in the windmill fields, and outside the signpost and windmill */
+export const HOUSES = [[30, 72], [30, 96], [90, 76], [150, 72], [150, 96], [210, 70], [270, 74], [270, 96], [330, 72], [330, 96]]
+  .map(([angle, r]) => { const [dx, dz] = dirOf(angle); return { x: dx * r, z: dz * r } })
+
+/** painted stripe fields far beyond the canals: a loose grid, so none of them overlap */
+export const DISTANT_FIELDS = (() => {
+  const R = rng(17), out = [], W = 66
+  for (let x = -396; x < 396; x += W) for (let z = -396; z < 396; z += W) {
+    const cx = x + W / 2, cz = z + W / 2, size = W * 0.78
+    if (R() < 0.3 || Math.max(Math.abs(cx), Math.abs(cz)) - size / 2 < CANAL + 40) continue
+    out.push({ x: cx, z: cz, size, turned: R() < 0.5, base: Math.floor(R() * 7) })
+  }
+  return out
+})()
+export const nearCanal = (x, z, margin = 0) => Math.abs(Math.abs(x) - CANAL) < CANAL_HALF + margin || Math.abs(Math.abs(z) - CANAL) < CANAL_HALF + margin
+
+/** keeps a visitor inside the canals, and outside the signpost and the windmills */
 export function clampWalk(x, z) {
   const push = (cx, cz, r, inside) => {
     const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz)
     if (d > 1e-4 && (inside ? d > r : d < r)) { x = cx + (dx * r) / d; z = cz + (dz * r) / d }
   }
-  const field = { z: -76, r: 28 }
-  if (Math.hypot(x, z) > WORLD_R && Math.hypot(x, z - field.z) > field.r) {
-    if (z < -48) push(0, field.z, field.r, true)
-    else push(0, 0, WORLD_R, true)
-  }
+  push(0, 0, WORLD_R, true)
   push(0, 0, 0.8)
-  push(MILL.x, MILL.z, 4.6)
+  for (const f of FIELDS) push(f.mill.x, f.mill.z, 4.6)
   return [x, z]
 }
 
-export const PLAZA_R = 6.5
-export const U0 = 11, U1 = 50          // where a garden starts and ends, measured out from the signpost
-export const PATH_HALF = 1.15
-export const WORLD_R = 56              // how far a visitor can walk
-
-export const dirOf = (deg) => { const a = (deg * Math.PI) / 180; return [Math.sin(a), -Math.cos(a)] }
 export const bendAt = (g, u) => g.bend * Math.sin(Math.max(0, u - U0) * 0.11)
 export const halfWidth = (u) => Math.min(u * 0.53 - 0.6, 14)
 

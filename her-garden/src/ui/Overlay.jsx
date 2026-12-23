@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useGarden, input, TIMES } from '../store'
-import { GARDENS, BLOOMS, FIELD } from '../world/layout'
+import { GARDENS, BLOOMS, FIELDS } from '../world/layout'
 import { setAmbience, setVolume } from '../audio/ambience'
 import { COARSE } from '../config'
 import Joystick from './Joystick'
@@ -100,11 +100,17 @@ export default function Overlay() {
 
       {menu && (
         <div className="panel gardens" role="menu">
-          {[...GARDENS, FIELD].map((g) => (
+          {GARDENS.map((g) => (
             <button key={g.id} role="menuitem" className={place === g.id ? 'here' : ''} onClick={() => travel(g.id)}>
               <i style={{ background: g.color }} />{g.name}
             </button>
           ))}
+          <div className="mills" role="group" aria-label="Windmill flower fields">
+            <span>Windmill fields</span>
+            {FIELDS.map((f) => (
+              <button key={f.id} role="menuitem" className={place === f.id ? 'here' : ''} onClick={() => travel(f.id)} aria-label={f.name} title={f.name}>{f.short}</button>
+            ))}
+          </div>
           <a href="?reel">Watch the 20 second reel</a>
         </div>
       )}
